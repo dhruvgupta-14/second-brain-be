@@ -1,46 +1,33 @@
 {
-  "name": "server",
-  "version": "1.0.0",
-  "main": "dist/index.js",
+  "name": "second-brain-server",
+  "version": "3.0.0",
+  "description": "API for Second Brain: a private, single-user app for goals, tasks, habits, journal and a library of saved links, notes and files.",
+  "private": true,
   "type": "module",
-  "scripts": {
-    "build": "tsc -b",
-    "start": "node dist/index.js",
-    "dev": "tsc -b && nodemon dist/index.js"
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20.19"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "test": "vitest run",
+    "db:seed": "node scripts/seed.js"
+  },
   "dependencies": {
-    "@azure/storage-blob": "^12.27.0",
-    "@pinecone-database/pinecone": "^6.1.0",
-    "@types/bcryptjs": "^3.0.0",
-    "@types/cookie-parser": "^1.4.8",
-    "@types/cors": "^2.8.18",
-    "@types/dotenv": "^8.2.3",
-    "@types/express": "^5.0.2",
-    "@types/express-validator": "^3.0.2",
-    "@types/jsonwebtoken": "^9.0.9",
-    "@types/mongoose": "^5.11.97",
-    "@types/multer": "^1.4.13",
-    "@types/ws": "^8.18.1",
     "bcryptjs": "^3.0.2",
     "cloudinary": "^2.6.1",
     "cookie-parser": "^1.4.7",
-    "cors": "^2.8.5",
+    "dotenv": "^16.5.0",
     "express": "^5.1.0",
-    "express-validator": "^7.2.1",
-    "jsonwebtoken": "^9.0.2",
-    "mime": "^4.0.7",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
     "mongoose": "^8.15.1",
     "multer": "^2.0.1",
-    "openai": "^5.5.1",
-    "typescript": "^5.8.3",
-    "ws": "^8.18.2"
+    "zod": "^4.0.0"
   },
   "devDependencies": {
-    "dotenv": "^16.5.0",
-    "nodemon": "^3.1.10"
+    "supertest": "^7.0.0",
+    "vitest": "^3.0.0"
   }
 }
