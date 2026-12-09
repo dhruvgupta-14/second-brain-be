@@ -1,0 +1,30 @@
+# Render Blueprint: Render → New → Blueprint → pick this repo.
+# Values marked `sync: false` are asked for once in the Render dashboard (never committed).
+services:
+  - type: web
+    name: second-brain-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "2" # Vercel rewrite + Render
+      - key: SESSION_SECRET
+        generateValue: true # Render creates a fresh random secret
+      - key: MONGODB_URL
+        sync: false # Atlas string, with /second-brain before the ?
+      - key: FRONTEND_URL
+        sync: false # your Vercel address, no trailing slash
+      - key: CLOUDINARY_API_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: second-brain
