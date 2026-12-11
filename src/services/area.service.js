@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { trusted } from '../lib/filters.js';
 import { Goal, Habit, Task } from '../models/action.js';
 import { LifeArea } from '../models/area.js';
+import { BuyItem } from '../models/buy.js';
 import { Item } from '../models/item.js';
 import { JournalEntry } from '../models/journal.js';
 import { labelTasks, OPEN_TASK_STATUSES } from '../resources/tasks.js';
@@ -21,7 +22,7 @@ const ACTIVE = {
 /** These must be finished, moved or archived before an area can be deleted. Items are only references. */
 const BLOCKING = { goals: ['goal', 'goals'], tasks: ['task', 'tasks'], habits: ['habit', 'habits'] };
 /** Everything with an optional `lifeAreaId`; detached (not deleted) when the area goes. */
-const DEPENDENT_MODELS = [Goal, Task, Habit, JournalEntry, Item];
+const DEPENDENT_MODELS = [Goal, Task, Habit, JournalEntry, Item, BuyItem];
 
 const emptyCounts = () => ({ goals: 0, tasks: 0, habits: 0, items: 0 });
 const blankToNull = (v) => (v == null || v.trim() === '' ? null : v.trim());

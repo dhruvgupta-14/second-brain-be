@@ -10,3 +10,7 @@ export const HABIT_FREQUENCIES = ['DAILY', 'WEEKLY', 'SPECIFIC_DAYS'];
 export const ITEM_CATEGORIES = ['youtube', 'x', 'instagram', 'reddit', 'image', 'doc', 'note', 'link'];
 /** inbox = saved, not yet looked at; done = read / watched / dealt with. */
 export const ITEM_STATUSES = ['inbox', 'done'];
+
+/** Buylist: what kind of thing it is, and where it stands. */
+export const BUY_KINDS = ['PRODUCT', 'SERVICE', 'TRIP', 'OTHER'];
+export const BUY_STATUSES = ['WANT', 'BOUGHT', 'DROPPED'];

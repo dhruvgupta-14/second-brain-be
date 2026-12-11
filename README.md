@@ -161,14 +161,14 @@ src/
   app.js              helmet → logger → JSON → cookies → no-store → rate limit → origin check → /api routes → errors
   config/             env.js (Zod-validated settings), db.js, defaultAreas.js
   routes/             URL → handler. Every private route goes through requireAuth + validate(Zod)
-  lib/crud.js         generic CRUD engine: goals, tasks, habits and journal are config objects in resources/
-  resources/          goals.js, tasks.js, habits.js, journal.js (schemas + business rules)
+  lib/crud.js         generic CRUD engine: goals, tasks, habits, journal and buylist are config objects in resources/
+  resources/          goals.js, tasks.js, habits.js, journal.js, buylist.js (schemas + business rules)
   controllers/        auth.controller.js, items.controller.js (Library)
   services/           auth, areas, today, dashboard, search, data (export / delete-all), habits
   services/library/   detect.js (URL → category + duplicate key), metadata.js (oEmbed / Open Graph),
                       storage.js (Cloudinary), trash.js (30-day purge)
   repositories/       session + settings storage (swapped for in-memory fakes in tests)
-  models/             area, action (goal, task, habit + logs), journal, item, access (password, sessions)
+  models/             area, action (goal, task, habit + logs), journal, item, buy, access (password, sessions)
   middleware/         auth (session + CSRF), validate, originCheck, rateLimit, upload, errorHandler
   utils/              dates, text, serialize, response envelope, cookies, crypto, password
 scripts/seed.js       first-time setup
@@ -214,6 +214,7 @@ All links are optional. A task or item linked to a goal inherits that goal's are
 | Tasks | `GET/POST /tasks` (`?due=overdue\|today\|upcoming&open=true&goalId=`) · `GET/PATCH/DELETE /tasks/:id` |
 | Habits | `GET/POST /habits` (with streak stats) · `GET/PATCH/DELETE /habits/:id` · `POST /habits/:id/log {date, completed}` |
 | Journal | `GET/POST /journal` (`?q=&tag=&from=&to=`) · `GET/PATCH/DELETE /journal/:id` |
+| Buylist | `GET/POST /buylist` (`?status=WANT\|BOUGHT\|DROPPED&kind=PRODUCT,TRIP&q=`) · `GET/PATCH/DELETE /buylist/:id` |
 | Library | `GET /items` (`?category=youtube,note&tag=&q=&status=inbox&pinned=true&trash=true&goalId=&lifeAreaId=&page=&limit=`) · `GET /items/stats` · `GET /items/tags` · `POST /items {url}` or `{content}` · `POST /items/upload` (multipart `file`, max 10 MB) · `GET/PATCH /items/:id` · `DELETE /items/:id[?permanent=true]` · `POST /items/:id/restore` · `DELETE /items/trash` |
 | Settings | `GET /settings/export` (JSON backup) · `POST /settings/delete-all {password, confirm:"DELETE"}` |
 | Health | `GET /health` |

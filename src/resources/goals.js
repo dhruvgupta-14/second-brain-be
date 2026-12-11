@@ -5,6 +5,7 @@ import { measurableProgress } from '../lib/goalProgress.js';
 import { validate } from '../middleware/validate.js';
 import { Goal, GoalProgressEntry, Habit, Task } from '../models/action.js';
 import { GOAL_HORIZONS, GOAL_PERIODS, GOAL_STATUSES, GOAL_TYPES, PRIORITIES } from '../models/enums.js';
+import { BuyItem } from '../models/buy.js';
 import { Item } from '../models/item.js';
 import { attachHabitStats } from '../services/habit.service.js';
 import { Errors } from '../utils/errors.js';
@@ -165,6 +166,7 @@ export const goalResource = {
       Task.updateMany({ goalId: id }, { $set: { goalId: null } }),
       Habit.updateMany({ goalId: id }, { $set: { goalId: null } }),
       Item.updateMany({ goalId: id }, { $set: { goalId: null } }),
+      BuyItem.updateMany({ goalId: id }, { $set: { goalId: null } }),
       GoalProgressEntry.deleteMany({ goalId: id }),
     ]);
   },

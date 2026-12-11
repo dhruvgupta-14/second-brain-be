@@ -1,6 +1,7 @@
 import { DEFAULT_AREAS } from '../config/defaultAreas.js';
 import { Goal, GoalProgressEntry, Habit, HabitLog, Task } from '../models/action.js';
 import { LifeArea } from '../models/area.js';
+import { BuyItem } from '../models/buy.js';
 import { Item } from '../models/item.js';
 import { JournalEntry } from '../models/journal.js';
 import { serialize } from '../utils/serialize.js';
@@ -16,6 +17,7 @@ const COLLECTIONS = {
   habitLogs: HabitLog,
   journalEntries: JournalEntry,
   items: Item,
+  buyItems: BuyItem,
 };
 
 /** Full JSON backup, including items in the trash. Uploaded files are referenced by URL. */

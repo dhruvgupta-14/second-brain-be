@@ -3,6 +3,7 @@
 import { textFilter } from '../lib/filters.js';
 import { Goal, Habit, Task } from '../models/action.js';
 import { LifeArea } from '../models/area.js';
+import { BuyItem } from '../models/buy.js';
 import { Item } from '../models/item.js';
 import { JournalEntry } from '../models/journal.js';
 import { snippet } from '../utils/text.js';
@@ -26,6 +27,7 @@ const sources = [
   },
   { kind: 'task', model: Task, fields: ['title', 'description'], title: (d) => d.title, body: (d) => d.description, href: (d) => `/tasks?edit=${d._id}` },
   { kind: 'habit', model: Habit, fields: ['name', 'description'], title: (d) => d.name, body: (d) => d.description, href: (d) => `/habits?edit=${d._id}` },
+  { kind: 'buy', model: BuyItem, fields: ['title', 'why'], title: (d) => d.title, body: (d) => d.why, href: (d) => `/buylist?edit=${d._id}` },
   {
     kind: 'journal',
     model: JournalEntry,

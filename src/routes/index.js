@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { crudRouter } from '../lib/crud.js';
 import { requireAuth } from '../middleware/auth.js';
+import { buyResource } from '../resources/buylist.js';
 import { goalsRouter } from '../resources/goals.js';
 import { habitsRouter } from '../resources/habits.js';
 import { journalResource } from '../resources/journal.js';
@@ -24,6 +25,7 @@ export function apiRouter(limiters) {
   router.use('/tasks', requireAuth, crudRouter(taskResource));
   router.use('/habits', requireAuth, habitsRouter());
   router.use('/journal', requireAuth, crudRouter(journalResource));
+  router.use('/buylist', requireAuth, crudRouter(buyResource));
   router.use('/items', requireAuth, itemsRouter());
   router.use('/settings', requireAuth, settingsRouter(limiters));
   router.use('/', overviewRouter()); // /dashboard, /today, /search
