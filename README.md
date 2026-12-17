@@ -98,8 +98,8 @@ Vercel forwards `/api/*` to Render, so the browser only ever sees one site. That
 ### 1. MongoDB Atlas (database)
 
 1. Create a free **M0** cluster at https://cloud.mongodb.com.
-2. **Database Access** → add a user with a password.
-3. **Network Access** → add `0.0.0.0/0`. Render's free tier has no fixed IP.
+2. **Database Access** → give a separate app user read/write privileges only on the `second-brain` database. Use a unique random password.
+3. In the [Atlas IP access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/), add the service's [Render outbound IP ranges](https://render.com/docs/outbound-ip-addresses) from **Connect → Outbound** once the service exists. These ranges can be shared with other tenants. Prefer dedicated egress when available. Use a temporary entry for your own IP during seeding. Avoid `0.0.0.0/0`.
 4. **Connect → Drivers** → copy the connection string, and **add a database name** before the `?`:
    `mongodb+srv://USER:PASS@cluster0.xxxxx.mongodb.net/second-brain?retryWrites=true&w=majority`
 
@@ -148,8 +148,18 @@ See the client README: set the Render address in `vercel.json` and deploy.
 
 - **Cold starts:** Render's free tier sleeps after ~15 idle minutes. The first request after that takes 30–60 seconds (the app shows "waking up"). The pages themselves load instantly from Vercel.
 - **Cookies in production:** `NODE_ENV=production` makes the session cookie `Secure` (HTTPS only), named `__Host-sb_sid`.
-- **Backups:** the app's Settings → *Download backup* exports everything as JSON. Atlas M0 has no automatic backups, so download one now and then.
-- **Change password:** Settings → *Change password* in the app. This signs out every other device.
+- Settings exports regular data in plaintext. Back up the encrypted vault separately in **Passwords**.
+- Changing the sign-in password signs out other devices. Change the vault master password separately inside the vault.
+
+### Vault deployment and security
+
+Deploy this API before deploying the client. No new secrets, migration or seed step are needed. The single owner's vault uses a separate `vaults` collection. Keep it out of generic search, AI tools, export and reset. Never put the master password or a vault key into an environment variable.
+
+- Use production mode, the exact HTTPS frontend origin, Secure cookies and trusted proxy settings matching the real proxy chain. The vault checks Express HTTPS, the browser origin, cookie configuration and the MongoDB driver's TLS options in production. Retain certificate and hostname checks. Keep direct Render access and shorter proxy paths in mind when configuring IP rate limits.
+- Require MFA on Git hosting, Vercel, Render and Atlas. Restrict deploy rights, review dependency and service-worker updates, and keep preview environments separate. Disable body, cookie and header logging, session replay and injected scripts. Keep command monitoring and database profiling off for vault traffic.
+- `POST /api/vault/read` accepts an empty JSON object. `PUT /api/vault` accepts an encrypted snapshot, the next write-token hash and the current write token. Both require a session, an allowed origin, JSON and CSRF protection. The first writer creates revision 1. Later writes require the previous revision and proof of the random token stored inside the current encrypted payload. A conflict requires a fresh unlock. There is no vault reset endpoint.
+- The API sees traffic timing, approximate size, cryptographic metadata, ciphertext and a rotating write proof. Anyone with a copy of the database can try master passwords offline. Server checks cannot prevent an administrator from deleting data or replaying an older valid snapshot. Keep an independent encrypted backup.
+- Before real use, check with disposable credentials that production serves the vault CSP, only encrypted records reach the API, incorrect passwords and modified backups fail, a stale write cannot overwrite a newer save, and encrypted backups restore on a second device.
 
 ---
 
@@ -202,6 +212,36 @@ All links are optional. A task or item linked to a goal inherits that goal's are
   - CSRF token in `X-CSRF-Token` on every write, plus an Origin check.
   - Zod on every input, and Mongoose `sanitizeFilter`.
   - Rate limits: 8 failed logins per 15 minutes; 300 requests per minute.
+
+## Expenses and food
+
+The new collections are `expenses`, `monthlybudgets` and `foodentries`. Existing installations require no migration or seed step. The collections participate in the existing JSON backup and password-confirmed reset under `expenses`, `monthlyBudgets` and `foodEntries`.
+
+All routes use the app session and require the existing CSRF header for writes. Each collection supports GET and POST, plus GET, PATCH and DELETE at `/:id`. Dates are local calendar dates and amounts are positive integer paise (₹12.50 is 1250).
+
+| Route | Body | List filters |
+| --- | --- | --- |
+| `/api/expenses` | `amountPaise`, `purpose`, `date`, optional `category` (defaults to Other) | `month` (YYYY-MM), `q` |
+| `/api/budgets` | POST sets or replaces `amountPaise` for a unique `month` (YYYY-MM). PATCH changes only the amount. | `month` |
+| `/api/food` | `food`, `meal`, `date`, local `time` (HH:mm), optional `notes` and whole `calories` | `date`, inclusive `from` and `to`, `q`, `limit` |
+
+`GET /api/expenses/month?month=2026-12&today=2026-12-17` returns the full monthly ledger, its optional budget, the previous comparison period’s last day, and the sum in paise for that period (null if no entries). The client computes weekly and category totals from the full ledger. The food timeline uses the week’s entries and Repeat meal loads the latest 60 entries before the selected day.
+
+## Terms, sleep and watchlist
+
+These use separate MongoDB collections (`terms`, `sleepsessions`, `watchentries`). No migration or reseeding is required. They use the existing session and CSRF protection, global search, backup and password-confirmed reset. Backup keys are `terms`, `sleepSessions` and `watchlist`.
+
+Each resource supports GET and POST on the collection and GET, PATCH and DELETE on `/:id`.
+
+| Path | Fields | List filters |
+| --- | --- | --- |
+| `/api/terms` | Required `term` and `definition`, optional `example`, `source`, `tags` | `q`, `tag`, `limit` |
+| `/api/sleep` | Required `startAt` and `endAt` as ISO timestamps with offsets, optional `label` | `date`, `from`, `to` (inclusive wake dates) |
+| `/api/watchlist` | Required `title`, optional `type` (MOVIE, SERIES, STANDUP, DOCUMENTARY, OTHER), `status` (WATCHLIST or WATCHED), `watchedOn`, `rating` (1–5), `notes` | `status`, `type`, `month` (YYYY-MM), `q`, `limit` |
+
+Sleep is measured in whole minutes, up to 24 hours per session. Send the local offset in `endAt` so `sleepDate` reflects the wake date. For example, `2026-12-16T23:00:00+05:30` to `2026-12-17T06:30:00+05:30` returns 450 `durationMinutes` on December 17. The client sums sessions by wake date. Overlapping periods return a conflict.
+
+Set `watchedOn` to the local calendar day when marking a title WATCHED. Moving it back to WATCHLIST clears its date and rating.
 
 ## API (`/api`)
 

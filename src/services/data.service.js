@@ -2,12 +2,17 @@ import { DEFAULT_AREAS } from '../config/defaultAreas.js';
 import { Goal, GoalProgressEntry, Habit, HabitLog, Task } from '../models/action.js';
 import { LifeArea } from '../models/area.js';
 import { BuyItem } from '../models/buy.js';
+import { Expense, MonthlyBudget } from '../models/expense.js';
+import { FoodEntry } from '../models/food.js';
 import { Item } from '../models/item.js';
 import { JournalEntry } from '../models/journal.js';
+import { SleepSession } from '../models/sleep.js';
+import { Term } from '../models/term.js';
+import { WatchEntry } from '../models/watch.js';
 import { serialize } from '../utils/serialize.js';
 import { purgeItems } from './library/trash.js';
 
-/** Every collection that holds your own content (never the password or sessions). */
+/** Allowlist for ordinary backup and reset. Never include the vault or authentication data. */
 const COLLECTIONS = {
   lifeAreas: LifeArea,
   goals: Goal,
@@ -18,6 +23,12 @@ const COLLECTIONS = {
   journalEntries: JournalEntry,
   items: Item,
   buyItems: BuyItem,
+  terms: Term,
+  sleepSessions: SleepSession,
+  watchlist: WatchEntry,
+  expenses: Expense,
+  monthlyBudgets: MonthlyBudget,
+  foodEntries: FoodEntry,
 };
 
 /** Full JSON backup, including items in the trash. Uploaded files are referenced by URL. */
@@ -29,8 +40,8 @@ export async function exportAllJson() {
 }
 
 /**
- * Wipes everything you wrote (and uploaded files), then restores the default life areas.
- * Password and sessions stay. Returns how many uploaded files could not be deleted.
+ * Clears ordinary entries and uploads, then restores the default life areas.
+ * Vault, sign-in password and sessions stay.
  */
 export async function deleteAllData() {
   const total = await Item.countDocuments({});

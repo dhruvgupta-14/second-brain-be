@@ -2,15 +2,21 @@ import { Router } from 'express';
 import { crudRouter } from '../lib/crud.js';
 import { requireAuth } from '../middleware/auth.js';
 import { buyResource } from '../resources/buylist.js';
+import { budgetResource, expensesRouter } from '../resources/expenses.js';
+import { foodResource } from '../resources/food.js';
 import { goalsRouter } from '../resources/goals.js';
 import { habitsRouter } from '../resources/habits.js';
 import { journalResource } from '../resources/journal.js';
+import { sleepResource } from '../resources/sleep.js';
 import { taskResource } from '../resources/tasks.js';
+import { termResource } from '../resources/terms.js';
+import { watchResource } from '../resources/watchlist.js';
 import { sendOk } from '../utils/response.js';
 import { areasRouter } from './areas.routes.js';
 import { authRouter } from './auth.routes.js';
 import { itemsRouter } from './items.routes.js';
 import { overviewRouter, settingsRouter } from './misc.routes.js';
+import { vaultRouter } from './vault.routes.js';
 
 /** Everything under /api. Only /health and /auth/login are public. */
 export function apiRouter(limiters) {
@@ -26,6 +32,13 @@ export function apiRouter(limiters) {
   router.use('/habits', requireAuth, habitsRouter());
   router.use('/journal', requireAuth, crudRouter(journalResource));
   router.use('/buylist', requireAuth, crudRouter(buyResource));
+  router.use('/terms', requireAuth, crudRouter(termResource));
+  router.use('/sleep', requireAuth, crudRouter(sleepResource));
+  router.use('/watchlist', requireAuth, crudRouter(watchResource));
+  router.use('/expenses', requireAuth, expensesRouter());
+  router.use('/budgets', requireAuth, crudRouter(budgetResource));
+  router.use('/food', requireAuth, crudRouter(foodResource));
+  router.use('/vault', requireAuth, vaultRouter(limiters));
   router.use('/items', requireAuth, itemsRouter());
   router.use('/settings', requireAuth, settingsRouter(limiters));
   router.use('/', overviewRouter()); // /dashboard, /today, /search

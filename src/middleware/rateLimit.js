@@ -15,6 +15,7 @@ function limiter({ windowMs, limit, message, skipSuccessfulRequests = false }) {
 /** Built per app instance so tests never share counters. */
 export function createLimiters() {
   return {
+    vault: limiter({ windowMs: 60_000, limit: 40, message: 'Too many vault requests. Wait a minute and try again.' }),
     /** Whole API: generous, just stops runaway clients. */
     api: limiter({ windowMs: 60_000, limit: 300, message: 'Too many requests. Slow down for a moment.' }),
     /** Password guessing. Only failed attempts count. */

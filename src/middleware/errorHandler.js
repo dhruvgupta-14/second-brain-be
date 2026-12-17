@@ -35,7 +35,7 @@ export function errorHandler(err, req, res, _next) {
   // Never log messages or bodies: database error text can embed the private data being written.
   if (!env.isTest) {
     console.error(`Unhandled ${err?.name ?? 'error'}${err?.code ? ` (${err.code})` : ''} on ${req.method} ${req.path}`);
-    if (!env.isProduction && err instanceof Error) console.error(err.stack);
+    if (!env.isProduction && err instanceof Error && !/^\/api\/vault/i.test(req.path)) console.error(err.stack);
   }
   sendError(res, 500, 'INTERNAL_ERROR', 'Something went wrong on the server. Try again in a moment.');
 }

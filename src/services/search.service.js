@@ -4,8 +4,13 @@ import { textFilter } from '../lib/filters.js';
 import { Goal, Habit, Task } from '../models/action.js';
 import { LifeArea } from '../models/area.js';
 import { BuyItem } from '../models/buy.js';
+import { Expense } from '../models/expense.js';
+import { FoodEntry } from '../models/food.js';
 import { Item } from '../models/item.js';
 import { JournalEntry } from '../models/journal.js';
+import { SleepSession } from '../models/sleep.js';
+import { Term } from '../models/term.js';
+import { WatchEntry } from '../models/watch.js';
 import { snippet } from '../utils/text.js';
 
 const sources = [
@@ -44,6 +49,32 @@ const sources = [
     title: (d) => d.title,
     body: (d) => [d.description, d.content].filter(Boolean).join('\n'),
     href: (d) => `/library?item=${d._id}`,
+  },
+  {
+    kind: 'term', model: Term, fields: ['term', 'definition', 'example', 'source', 'tags'],
+    title: (d) => d.term,
+    body: (d) => [d.definition, d.example, d.source, ...d.tags].filter(Boolean).join('\n'),
+    href: (d) => `/terms?edit=${d._id}`,
+  },
+  {
+    kind: 'sleep', model: SleepSession, fields: ['label', 'sleepDate'],
+    title: (d) => `${d.label || 'Sleep'} · ${d.sleepDate}`,
+    href: (d) => `/sleep?date=${d.sleepDate}&edit=${d._id}`,
+  },
+  {
+    kind: 'watch', model: WatchEntry, fields: ['title', 'notes'],
+    title: (d) => d.title, body: (d) => d.notes,
+    href: (d) => `/watchlist?status=${d.status}&edit=${d._id}`,
+  },
+  {
+    kind: 'expense', model: Expense, fields: ['purpose', 'category'],
+    title: (d) => `${d.purpose} · ${d.date}`, body: (d) => d.category,
+    href: (d) => `/expenses?month=${d.date.slice(0, 7)}&edit=${d._id}`,
+  },
+  {
+    kind: 'food', model: FoodEntry, fields: ['food', 'meal', 'notes'],
+    title: (d) => `${d.meal} · ${d.date} · ${d.food}`, body: (d) => d.notes,
+    href: (d) => `/food?date=${d.date}&edit=${d._id}`,
   },
 ];
 
