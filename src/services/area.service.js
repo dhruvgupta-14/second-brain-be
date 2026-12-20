@@ -10,6 +10,7 @@ import { JournalEntry } from '../models/journal.js';
 import { labelTasks, OPEN_TASK_STATUSES } from '../resources/tasks.js';
 import { Errors } from '../utils/errors.js';
 import { serialize } from '../utils/serialize.js';
+import { cleanPreview } from './library/instagram.js';
 import { attachHabitStats } from './habit.service.js';
 
 /** Live things in an area. Aggregation pipelines aren't sanitized, so raw operators are fine here. */
@@ -78,7 +79,7 @@ export const areaService = {
       goals: serialize(goals),
       habits: await attachHabitStats(serialize(habits), today),
       tasks: await labelTasks(serialize(tasks)),
-      items: serialize(items),
+      items: serialize(items).map(cleanPreview),
     };
   },
 

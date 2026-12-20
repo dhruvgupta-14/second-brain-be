@@ -11,6 +11,7 @@ import { attachHabitStats } from '../services/habit.service.js';
 import { Errors } from '../utils/errors.js';
 import { sendOk } from '../utils/response.js';
 import { serialize } from '../utils/serialize.js';
+import { cleanPreview } from '../services/library/instagram.js';
 import {
   archivedQuery,
   idParams,
@@ -127,7 +128,7 @@ async function detail(goal, query) {
     tasks: serialize(tasks),
     doneTaskCount: doneTasks,
     progressEntries: serialize(entries),
-    items: serialize(items),
+    items: serialize(items).map(cleanPreview),
   };
 }
 

@@ -2,6 +2,7 @@
 // Uses free, keyless oEmbed endpoints where they exist, otherwise the page's
 // Open Graph tags. Never throws: if a site blocks us we just return {}.
 import { clip, decodeEntities, stripHtml } from '../../utils/text.js';
+import { instagramMetadata, instagramPage } from './instagram.js';
 
 const USER_AGENT = 'Mozilla/5.0 (compatible; SecondBrainBot/3.0)';
 const TIMEOUT_MS = 6000;
@@ -22,6 +23,10 @@ async function getHtmlHead(url) {
     signal: AbortSignal.timeout(TIMEOUT_MS),
     redirect: 'follow',
   });
+  return readHtml(res);
+}
+
+async function readHtml(res) {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   if (!(res.headers.get('content-type') || '').includes('html')) return '';
 
@@ -38,7 +43,7 @@ async function getHtmlHead(url) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-function parseOpenGraph(html, pageUrl) {
+function parseOpenGraph(html, pageUrl, instagram = false) {
   const meta = {};
   for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
     const attrs = {};
@@ -49,6 +54,7 @@ function parseOpenGraph(html, pageUrl) {
     if (key && attrs.content && !(key in meta)) meta[key] = decodeEntities(attrs.content);
   }
   const titleTag = html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1];
+  if (instagram) return instagramMetadata(meta, titleTag && decodeEntities(titleTag.trim()), html);
 
   let thumbnail = meta['og:image'] || meta['twitter:image'];
   if (thumbnail) {
@@ -66,6 +72,48 @@ function parseOpenGraph(html, pageUrl) {
     siteName: meta['og:site_name'],
     author: meta['author'],
   };
+}
+
+async function fromInstagram(input) {
+  let page = instagramPage(input);
+  const meta = { siteName: 'Instagram' };
+  if (!page) return meta;
+  const options = {
+    headers: { 'user-agent': USER_AGENT, accept: 'text/html', 'accept-language': 'en' },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    redirect: 'manual',
+  };
+  // Share one timeout, never follow a login or off-site redirect.
+  for (let n = 0; n < 3; n++) {
+    const res = await fetch(page, options);
+    if (!res.ok) {
+      await res.body?.cancel();
+      if (res.status < 300 || res.status >= 400) return meta;
+      const location = res.headers.get('location');
+      const next = location && instagramPage(new URL(location, page));
+      if (!next || next.href === page.href) break;
+      page = next;
+      continue;
+    }
+    Object.assign(meta, parseOpenGraph(await readHtml(res), page, true));
+    break;
+  }
+  if (meta.thumbnail || !/^\/(?:reel|p|tv)\//.test(page.pathname)) return meta;
+  try {
+    const embed = new URL('embed/', page);
+    const res = await fetch(embed, options);
+    if (!res.ok) {
+      await res.body?.cancel();
+      return meta;
+    }
+    const preview = parseOpenGraph(await readHtml(res), embed, true);
+    meta.thumbnail = preview.thumbnail;
+    meta.title ||= preview.title;
+    meta.description ||= preview.description;
+  } catch {
+    // Keep any useful caption from the main page.
+  }
+  return meta;
 }
 
 async function fromYouTube(url) {
@@ -114,13 +162,11 @@ export async function fetchMetadata(url, category) {
       case 'doc':
         meta = {};
         break;
-      default: // instagram + generic links
+      case 'instagram':
+        meta = await fromInstagram(url);
+        break;
+      default:
         meta = parseOpenGraph(await getHtmlHead(url), url);
-        if (category === 'instagram') {
-          meta.siteName = 'Instagram';
-          // Instagram usually serves a login wall whose title is just "Instagram".
-          if (!meta.title || meta.title.trim().toLowerCase() === 'instagram') meta.title = undefined;
-        }
     }
     return {
       title: clip(meta.title, 300),

@@ -30,6 +30,7 @@ const itemSchema = new Schema(
     content: { type: String, default: null, maxlength: 100_000 }, // note body
     description: { type: String, default: null, maxlength: 2000 }, // fetched preview text
     thumbnail: { type: String, default: null },
+    instagramCheckedAt: Date,
     author: { type: String, default: null },
     siteName: { type: String, default: null },
 

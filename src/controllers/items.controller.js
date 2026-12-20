@@ -6,6 +6,7 @@ import { ITEM_CATEGORIES } from '../models/enums.js';
 import { Item } from '../models/item.js';
 import { detectCategory, fallbackTitle, parseUrl, urlKeyFor } from '../services/library/detect.js';
 import { fetchMetadata } from '../services/library/metadata.js';
+import { cleanPreview, previewFields } from '../services/library/instagram.js';
 import { deleteFile, detectFileKind, imageThumbnailUrl, uploadFile } from '../services/library/storage.js';
 import { purgeTrash } from '../services/library/trash.js';
 import { Errors } from '../utils/errors.js';
@@ -16,7 +17,7 @@ import { escapeRegex, titleFromText } from '../utils/text.js';
 /** Document → API shape (`id` instead of `_id`, no internal fields). */
 function present(doc) {
   const { urlKey: _urlKey, ...item } = serialize(doc?.toObject ? doc.toObject() : doc);
-  return item;
+  return cleanPreview(item);
 }
 
 async function findItem(id) {
@@ -100,6 +101,59 @@ export async function getItem(_req, res) {
   sendOk(res, present(await findItem(res.locals.params.id)));
 }
 
+async function refreshInstagram(item) {
+  if (item.file?.publicId) return false;
+  item.$where = { updatedAt: item.updatedAt };
+  const url = parseUrl(item.url);
+  const meta = url ? await fetchMetadata(url, 'instagram') : {};
+  item.set({ ...previewFields(item, meta), instagramCheckedAt: new Date() });
+  return Boolean(meta.thumbnail);
+}
+
+async function findInstagram(id) {
+  const item = await findItem(id);
+  if (item.category !== 'instagram') throw Errors.validation({ id: ['Choose an Instagram link.'] });
+  if (item.deletedAt) throw Errors.conflict('IN_TRASH', 'Restore this item before editing it.');
+  return item;
+}
+
+// A slow preview fetch or upload must not replace a newer edit or cover.
+async function saveWithPreview(item) {
+  try {
+    await item.save();
+  } catch (err) {
+    if (err.name === 'DocumentNotFoundError') throw Errors.conflict('ITEM_CHANGED', 'This item changed. Reopen it and retry.');
+    throw err;
+  }
+}
+
+export async function refreshPreview(_req, res) {
+  const item = await findInstagram(res.locals.params.id);
+  const found = await refreshInstagram(item);
+  if (item.isModified()) await saveWithPreview(item);
+  sendOk(res, { item: present(item), found });
+}
+
+// A user-selected cover uses the same file lifecycle as an uploaded image.
+export async function uploadCover(req, res) {
+  if (!req.file || detectFileKind(req.file) !== 'image') throw Errors.validation({ file: ['Choose an image.'] });
+  const item = await findInstagram(res.locals.params.id);
+  const previous = item.file;
+  const stored = await uploadFile(req.file, 'image');
+  try {
+    item.$where = { updatedAt: item.updatedAt, deletedAt: null };
+    item.file = { publicId: stored.public_id, resourceType: stored.resource_type, format: stored.format, bytes: stored.bytes };
+    item.thumbnail = imageThumbnailUrl(stored.public_id);
+    item.set(previewFields(item));
+    await saveWithPreview(item);
+  } catch (err) {
+    await deleteFile({ publicId: stored.public_id, resourceType: stored.resource_type }).catch(() => {});
+    throw err;
+  }
+  if (previous) await deleteFile(previous).catch(() => console.warn('Previous cover cleanup failed.'));
+  sendOk(res, present(item));
+}
+
 /**
  * POST /items
  *   Link: { url, ...}  the category is detected from the URL and title/thumbnail are fetched.
@@ -126,7 +180,10 @@ export async function createItem(req, res) {
       existing.status = 'inbox';
       if (body.goalId !== undefined) existing.goalId = links.goalId;
       if (body.lifeAreaId !== undefined) existing.lifeAreaId = links.lifeAreaId;
-      await existing.save();
+      if (existing.category === 'instagram') {
+        await refreshInstagram(existing);
+        await saveWithPreview(existing);
+      } else await existing.save();
       return sendOk(res, { ...present(existing), duplicate: true });
     }
 
@@ -138,6 +195,7 @@ export async function createItem(req, res) {
       title: body.title || meta.title || fallbackTitle(url, category),
       description: body.description || meta.description || null,
       thumbnail: meta.thumbnail ?? null,
+      instagramCheckedAt: category === 'instagram' ? new Date() : undefined,
       author: meta.author ?? null,
       siteName: meta.siteName ?? null,
       tags,

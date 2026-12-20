@@ -80,6 +80,7 @@ export function urlKeyFor(url, category) {
 
 /** Title to use when nothing better can be fetched. */
 export function fallbackTitle(url, category) {
+  if (category === 'instagram' && /\/reels?\//i.test(url.pathname)) return 'Instagram reel';
   const labels = { youtube: 'YouTube video', x: 'Post on X', instagram: 'Instagram post', reddit: 'Reddit post' };
   if (labels[category]) return labels[category];
   const file = decodeURIComponent(url.pathname.split('/').pop() || '');

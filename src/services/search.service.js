@@ -12,6 +12,7 @@ import { SleepSession } from '../models/sleep.js';
 import { Term } from '../models/term.js';
 import { WatchEntry } from '../models/watch.js';
 import { snippet } from '../utils/text.js';
+import { cleanPreview } from './library/instagram.js';
 
 const sources = [
   {
@@ -86,7 +87,8 @@ export async function search(q) {
     sources.map(async (s) => {
       const filter = s.base ? { $and: [s.base, textFilter(q, s.fields)] } : textFilter(q, s.fields);
       const docs = await s.model.find(filter).sort({ updatedAt: -1 }).limit(PER_KIND).lean();
-      return docs.map((d) => {
+      return docs.map((doc) => {
+        const d = s.model === Item ? cleanPreview(doc) : doc;
         const title = s.title(d);
         const body = s.body?.(d) ?? '';
         const inTitle = title.toLowerCase().includes(q.toLowerCase());

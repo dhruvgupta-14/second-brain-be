@@ -8,8 +8,10 @@ import {
   itemStats,
   listItems,
   listTags,
+  refreshPreview,
   restoreItem,
   updateItem,
+  uploadCover,
   uploadItem,
 } from '../controllers/items.controller.js';
 import { uploadSingleFile } from '../middleware/upload.js';
@@ -89,6 +91,8 @@ export function itemsRouter() {
   router.delete('/trash', emptyTrash);
 
   router.get('/:id', validate({ params: idParams }), getItem);
+  router.post('/:id/preview', validate({ params: idParams }), refreshPreview);
+  router.post('/:id/cover', validate({ params: idParams }), uploadSingleFile, uploadCover);
   router.patch('/:id', validate({ params: idParams, body: updateBody }), updateItem);
   router.delete('/:id', validate({ params: idParams, query: z.object({ permanent: z.enum(['true']).optional() }) }), deleteItem);
   router.post('/:id/restore', validate({ params: idParams }), restoreItem);

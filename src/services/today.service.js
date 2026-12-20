@@ -5,6 +5,7 @@ import { JournalEntry } from '../models/journal.js';
 import { labelTasks, OPEN_TASK_STATUSES } from '../resources/tasks.js';
 import { diffDays, serverToday } from '../utils/dates.js';
 import { serialize } from '../utils/serialize.js';
+import { cleanPreview } from './library/instagram.js';
 import { attachHabitStats } from './habit.service.js';
 
 const NEGLECT_AFTER_DAYS = 14;
@@ -65,7 +66,7 @@ export async function getToday(today = serverToday(), since) {
     Item.find({ deletedAt: null, status: 'inbox' })
       .sort({ pinned: -1, createdAt: -1 })
       .limit(INBOX_PREVIEW)
-      .select('title category url thumbnail siteName createdAt')
+      .select('title category url thumbnail siteName createdAt file.publicId description')
       .lean(),
   ]);
 
@@ -78,6 +79,12 @@ export async function getToday(today = serverToday(), since) {
     habits: startedHabits.filter((h) => h.stats.dueToday),
     goalsNeedingAttention: attention,
     intention: intention ? { id: String(intention._id), body: intention.body } : null,
-    library: { inbox: inboxCount, items: serialize(inboxItems) },
+    library: {
+      inbox: inboxCount,
+      items: serialize(inboxItems).map((doc) => {
+        const { description, file, ...summary } = cleanPreview(doc);
+        return summary;
+      }),
+    },
   };
 }
