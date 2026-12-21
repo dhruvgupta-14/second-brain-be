@@ -11,6 +11,7 @@ import { Term } from '../models/term.js';
 import { WatchEntry } from '../models/watch.js';
 import { Routine } from '../routes/routines.js';
 import { FocusSession } from '../routes/focus.js';
+import { Reminder } from '../routes/reminders.js';
 import { serialize } from '../utils/serialize.js';
 import { purgeItems } from './library/trash.js';
 
@@ -32,6 +33,7 @@ const COLLECTIONS = {
   monthlyBudgets: MonthlyBudget,
   routines: Routine,
   focusSessions: FocusSession,
+  reminders: Reminder,
   foodEntries: FoodEntry,
 };
 

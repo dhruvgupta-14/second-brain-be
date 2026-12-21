@@ -16,6 +16,7 @@ import { Item } from '../models/item.js';
 import { Term } from '../models/term.js';
 import { BuyItem } from '../models/buy.js';
 import { FocusSession } from './focus.js';
+import { Reminder } from './reminders.js';
 import { WatchEntry } from '../models/watch.js';
 
 export const calendarQuery = z.object({
@@ -76,6 +77,11 @@ export async function calendarEvents({ from, to, zone }) {
       rows.forEach((r) => stamped('goal', r, 'Completed · ' + r.title, '/goals/' + r._id, r.completedAt))),
     FocusSession.find({ finishedAt: instants() }).select('label minutes finishedAt').lean().then((rows) =>
       rows.forEach((r) => stamped('focus', r, r.minutes + ' min · ' + r.label, '/focus', r.finishedAt))),
+    Reminder.find({ $or: [{ dueAt: instants() }, { pendingAt: instants() }] }).select('title dueAt pendingAt').lean().then((rows) =>
+      rows.forEach((r) => {
+        stamped('reminder', r, r.title, '/reminders', r.dueAt);
+        stamped('reminder', r, r.title, '/reminders', r.pendingAt);
+      })),
     JournalEntry.find({ date: range() }).select('date title createdAt').lean().then((rows) =>
       rows.forEach((r) => add('journal', r._id, r.date, r.title || 'Journal entry', '/journal/' + r._id, logged(r.date, r.createdAt)))),
   ]);
