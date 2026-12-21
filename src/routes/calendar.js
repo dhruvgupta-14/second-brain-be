@@ -22,6 +22,7 @@ import { Countdown, occurrenceOnOrAfter } from '../resources/countdowns.js';
 import { Decision } from '../resources/decisions.js';
 import { WaterEntry } from '../resources/water.js';
 import { WeightEntry } from '../resources/weight.js';
+import { Workout } from '../resources/workouts.js';
 import { WatchEntry } from '../models/watch.js';
 
 export const calendarQuery = z.object({
@@ -120,6 +121,8 @@ export async function calendarEvents({ from, to, zone }) {
       rows.forEach((r) => add('water', r._id, r.date, r.ml + ' ml water', '/water?date=' + r.date + '&edit=' + r._id, r.time))),
     WeightEntry.find({ date: range() }).select('date time kg').lean().then((rows) =>
       rows.forEach((r) => add('weight', r._id, r.date, r.kg + ' kg', '/weight?date=' + r.date + '&edit=' + r._id, r.time))),
+    Workout.find({ date: range() }).select('date time title minutes').lean().then((rows) =>
+      rows.forEach((r) => add('workouts', r._id, r.date, r.title + ' · ' + r.minutes + ' min', '/workouts?date=' + r.date + '&edit=' + r._id, r.time))),
     JournalEntry.find({ date: range() }).select('date title createdAt').lean().then((rows) =>
       rows.forEach((r) => add('journal', r._id, r.date, r.title || 'Journal entry', '/journal/' + r._id, logged(r.date, r.createdAt)))),
   ]);
