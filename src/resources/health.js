@@ -23,6 +23,7 @@ export const HealthTarget = model('HealthTarget', new Schema({
 }, baseOptions));
 
 const limits = {
+  screen: z.number().int().min(1).max(1440),
   weight: z.number().positive().max(2000),
   water: z.number().int().min(1).max(100000),
 };

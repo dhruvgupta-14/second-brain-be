@@ -25,6 +25,7 @@ import { WaterEntry } from '../resources/water.js';
 import { WeightEntry } from '../resources/weight.js';
 import { Workout } from '../resources/workouts.js';
 import { MoodEntry } from '../resources/mood.js';
+import { ScreenEntry } from '../resources/screen.js';
 import { WatchEntry } from '../models/watch.js';
 
 export const calendarQuery = z.object({
@@ -137,6 +138,8 @@ export async function calendarEvents({ from, to, zone }) {
       rows.forEach((r) => add('workouts', r._id, r.date, r.title + ' · ' + r.minutes + ' min', '/workouts?date=' + r.date + '&edit=' + r._id, r.time))),
     MoodEntry.find({ date: range() }).select('date time mood').lean().then((rows) =>
       rows.forEach((r) => add('mood', r._id, r.date, 'Mood check-in · ' + r.mood + '/5', '/mood?date=' + r.date + '&edit=' + r._id, r.time))),
+    ScreenEntry.find({ date: range() }).select('date time app minutes').lean().then((rows) =>
+      rows.forEach((r) => add('screen', r._id, r.date, r.app + ' · ' + r.minutes + ' min', '/screen?date=' + r.date + '&edit=' + r._id, r.time))),
     JournalEntry.find({ date: range() }).select('date title createdAt').lean().then((rows) =>
       rows.forEach((r) => add('journal', r._id, r.date, r.title || 'Journal entry', '/journal/' + r._id, logged(r.date, r.createdAt)))),
   ]);
