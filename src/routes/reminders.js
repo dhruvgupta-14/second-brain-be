@@ -13,7 +13,7 @@ import { day, idParams, nameField } from '../validators/common.js';
 
 export const Reminder = model('Reminder', new Schema({
   title: String, start: requiredDay, time: String, zone: String, frequency: String,
-  dueAt: { type: Date, index: true }, pendingAt: Date, doneAt: Date, pushPending: Boolean,
+  dueAt: { type: Date, index: true }, pendingAt: Date, doneAt: Date, pushPending: Boolean, leaseUntil: Date,
 }, baseOptions));
 
 export const reminderBody = z.object({
