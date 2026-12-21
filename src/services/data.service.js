@@ -9,6 +9,7 @@ import { JournalEntry } from '../models/journal.js';
 import { SleepSession } from '../models/sleep.js';
 import { Term } from '../models/term.js';
 import { WatchEntry } from '../models/watch.js';
+import { Routine } from '../routes/routines.js';
 import { serialize } from '../utils/serialize.js';
 import { purgeItems } from './library/trash.js';
 
@@ -28,6 +29,7 @@ const COLLECTIONS = {
   watchlist: WatchEntry,
   expenses: Expense,
   monthlyBudgets: MonthlyBudget,
+  routines: Routine,
   foodEntries: FoodEntry,
 };
 

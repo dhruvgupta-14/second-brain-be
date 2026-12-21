@@ -1,3 +1,5 @@
+import { localClock, timeZone } from '../utils/schedule.js';
+export { localClock };
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../middleware/validate.js';
@@ -17,19 +19,9 @@ import { WatchEntry } from '../models/watch.js';
 
 export const calendarQuery = z.object({
   from: day, to: day,
-  zone: z.string().max(80).refine((timeZone) => {
-    try { new Intl.DateTimeFormat('en', { timeZone }); return true; } catch { return false; }
-  }),
+  zone: timeZone,
 }).refine(({ from, to }) => from <= to && diffDays(from, to) <= 41, 'Choose up to six weeks.');
 
-export function localClock(zone) {
-  const format = new Intl.DateTimeFormat('sv-SE', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-  return (instant) => {
-    const parts = Object.fromEntries(format.formatToParts(instant).map(({ type, value }) => [type, value]));
-    return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
-  };
-}
 
 export async function calendarEvents({ from, to, zone }) {
   const clock = localClock(zone);

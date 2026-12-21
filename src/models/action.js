@@ -59,6 +59,7 @@ export const GoalProgressEntry = model('GoalProgressEntry', goalProgressEntrySch
 
 const taskSchema = new Schema(
   {
+    occurrence: { type: String, unique: true, sparse: true },
     title: { type: String, required: true, trim: true },
     description: text,
     goalId: ref('Goal'),

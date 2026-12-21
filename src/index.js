@@ -1,6 +1,7 @@
 import { env } from './config/env.js'; // must load first: reads .env and validates it
 import { connectDb, disconnectDb } from './config/db.js';
 import { createApp } from './app.js';
+import { generateTasks } from './routes/routines.js';
 import { scheduleTrashPurge } from './services/library/trash.js';
 
 try {
@@ -12,6 +13,9 @@ try {
 }
 
 scheduleTrashPurge();
+const syncTasks = () => generateTasks().catch((error) => console.error('Recurring tasks:', error.name));
+syncTasks();
+setInterval(syncTasks, 60_000).unref();
 
 const server = createApp().listen(env.port, () => {
   console.log(`Second Brain API on http://localhost:${env.port} (${env.nodeEnv})`);

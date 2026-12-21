@@ -17,6 +17,7 @@ import { authRouter } from './auth.routes.js';
 import { itemsRouter } from './items.routes.js';
 import { overviewRouter, settingsRouter } from './misc.routes.js';
 import { calendarRouter } from './calendar.js';
+import { routineRouter } from './routines.js';
 import { vaultRouter } from './vault.routes.js';
 
 /** Everything under /api. Only /health and /auth/login are public. */
@@ -40,6 +41,7 @@ export function apiRouter(limiters) {
   router.use('/budgets', requireAuth, crudRouter(budgetResource));
   router.use('/food', requireAuth, crudRouter(foodResource));
   router.use('/calendar', requireAuth, calendarRouter());
+  router.use('/routines', requireAuth, routineRouter());
   router.use('/vault', requireAuth, vaultRouter(limiters));
   router.use('/items', requireAuth, itemsRouter());
   router.use('/settings', requireAuth, settingsRouter(limiters));
