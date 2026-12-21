@@ -83,7 +83,7 @@ describe('login', () => {
 
 describe('protected routes', () => {
   it('returns 401 without a session', async () => {
-    for (const path of ['/api/auth/me', '/api/areas', '/api/items', '/api/goals', '/api/today', '/api/settings/export']) {
+    for (const path of ['/api/auth/me', '/api/areas', '/api/items', '/api/goals', '/api/today', '/api/today/summary', '/api/settings/export']) {
       const res = await request(app).get(path);
       expect(res.status, path).toBe(401);
       expect(res.body.error.code).toBe('UNAUTHENTICATED');

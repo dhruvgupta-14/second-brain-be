@@ -6,10 +6,10 @@ import { authService } from '../services/auth.service.js';
 import { getDashboard } from '../services/dashboard.service.js';
 import { deleteAllData, exportAllJson } from '../services/data.service.js';
 import { search } from '../services/search.service.js';
-import { getToday } from '../services/today.service.js';
+import { getDailySummary, getToday } from '../services/today.service.js';
 import { formatDay } from '../utils/dates.js';
 import { sendOk } from '../utils/response.js';
-import { todayQuery } from '../validators/common.js';
+import { day, todayQuery } from '../validators/common.js';
 
 const sinceQuery = todayQuery.extend({
   // The start of the person's local day as an ISO instant, so "done today" is right in any time zone.
@@ -29,6 +29,9 @@ export function overviewRouter() {
   r.get('/today', requireAuth, validate({ query: sinceQuery }), async (_req, res) => {
     const { today, since } = res.locals.query;
     sendOk(res, await getToday(today, since));
+  });
+  r.get('/today/summary', requireAuth, validate({ query: z.object({ today: day }) }), async (_req, res) => {
+    sendOk(res, await getDailySummary(res.locals.query.today));
   });
   r.get(
     '/search',

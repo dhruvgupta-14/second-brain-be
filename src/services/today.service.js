@@ -1,5 +1,8 @@
 import { trusted } from '../lib/filters.js';
 import { Goal, Habit, Task } from '../models/action.js';
+import { Expense } from '../models/expense.js';
+import { FoodEntry } from '../models/food.js';
+import { SleepSession } from '../models/sleep.js';
 import { Item } from '../models/item.js';
 import { JournalEntry } from '../models/journal.js';
 import { labelTasks, OPEN_TASK_STATUSES } from '../resources/tasks.js';
@@ -11,6 +14,26 @@ import { attachHabitStats } from './habit.service.js';
 const NEGLECT_AFTER_DAYS = 14;
 const APPROACHING_WITHIN_DAYS = 30;
 const INBOX_PREVIEW = 3;
+
+/** Only the optional tracker widget needs these totals. Use the recorded local dates. */
+export async function getDailySummary(today) {
+  const [sleep, meals, spending] = await Promise.all([
+    SleepSession.aggregate([
+      { $match: { sleepDate: today } },
+      { $group: { _id: null, ms: { $sum: { $subtract: ['$endAt', '$startAt'] } } } },
+    ]),
+    FoodEntry.countDocuments({ date: today }),
+    Expense.aggregate([
+      { $match: { date: today } },
+      { $group: { _id: null, paise: { $sum: '$amountPaise' } } },
+    ]),
+  ]);
+  return {
+    sleepMinutes: sleep.length ? sleep[0].ms / 60_000 : null,
+    meals,
+    spentPaise: spending[0]?.paise ?? 0,
+  };
+}
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
