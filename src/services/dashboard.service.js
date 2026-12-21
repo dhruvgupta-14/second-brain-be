@@ -12,10 +12,20 @@ import { goalsNeedingAttention } from './today.service.js';
 const PRIORITY_RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-export async function getDashboard(today = serverToday(), since) {
-  const weekStart = startOfWeek(today);
-  const weekStartInstant = new Date(`${weekStart}T00:00:00Z`);
-  weekStartInstant.setUTCDate(weekStartInstant.getUTCDate() - 1); // tolerate time-zone offsets
+// New clients send Monday midnight with its own offset, which can differ from today's.
+// For older clients use their local midnight, falling back to UTC if unavailable.
+export function dashboardWeekStart(today, since, weekSince) {
+  const monday = startOfWeek(today);
+  if (weekSince) {
+    const instant = new Date(weekSince);
+    const hours = (instant.getTime() - Date.parse(monday)) / 3_600_000;
+    if (hours >= -14 && hours <= 12) return instant;
+  }
+  return since ? new Date(Date.parse(since) - diffDays(monday, today) * 86_400_000) : new Date(monday);
+}
+
+export async function getDashboard(today = serverToday(), since, weekSince) {
+  const weekStartInstant = dashboardWeekStart(today, since, weekSince);
 
   const [areas, goals, habitsRaw, dueCount, doneToday, journaledToday, doneThisWeek, inbox, savedThisWeek] = await Promise.all([
     LifeArea.find({ isArchived: false }).sort({ sortOrder: 1, createdAt: 1 }).lean(),

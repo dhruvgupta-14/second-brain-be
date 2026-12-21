@@ -22,9 +22,10 @@ const sinceQuery = todayQuery.extend({
 /** /dashboard, /today, /search (each needs a session). */
 export function overviewRouter() {
   const r = Router();
-  r.get('/dashboard', requireAuth, validate({ query: sinceQuery }), async (_req, res) => {
-    const { today, since } = res.locals.query;
-    sendOk(res, await getDashboard(today, since));
+  const dashboardQuery = sinceQuery.extend({ weekSince: z.iso.datetime({ offset: true }).optional() });
+  r.get('/dashboard', requireAuth, validate({ query: dashboardQuery }), async (_req, res) => {
+    const { today, since, weekSince } = res.locals.query;
+    sendOk(res, await getDashboard(today, since, weekSince));
   });
   r.get('/today', requireAuth, validate({ query: sinceQuery }), async (_req, res) => {
     const { today, since } = res.locals.query;
