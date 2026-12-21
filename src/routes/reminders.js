@@ -1,3 +1,4 @@
+import { DoseLog } from '../resources/medicines.js';
 import { Temporal } from '@js-temporal/polyfill';
 import { Router } from 'express';
 import { model, Schema } from 'mongoose';
@@ -12,6 +13,7 @@ import { serialize } from '../utils/serialize.js';
 import { day, idParams, nameField } from '../validators/common.js';
 
 export const Reminder = model('Reminder', new Schema({
+  medicine: Boolean, end: String, instructions: String, notify: Boolean, pendingDay: String,
   title: String, start: requiredDay, time: String, zone: String, frequency: String,
   dueAt: { type: Date, index: true }, pendingAt: Date, doneAt: Date, pushPending: Boolean, leaseUntil: Date,
 }, baseOptions));
@@ -32,18 +34,29 @@ export function followingAlert(r, now) {
   if (r.frequency === 'once') return null;
   const today = localClock(r.zone)(now).date;
   const candidate = scheduleInstant(r, nextDate(r, today, true));
-  return candidate > now ? candidate : scheduleInstant(r, nextDate(r, today));
+  const next = candidate > now ? candidate : scheduleInstant(r, nextDate(r, today));
+  return r.end && localClock(r.zone)(next).date > r.end ? null : next;
 }
 
 export async function checkReminders(now = new Date()) {
   const ready = await Reminder.find({ dueAt: trusted({ $lte: now }) }).lean();
   for (const r of ready) {
+    if (r.medicine) {
+      const clock = localClock(r.zone);
+      const date = clock(r.dueAt).date;
+      const dueAt = followingAlert(r, now);
+      // Never send yesterday's medicine alert after downtime.
+      const show = date === clock(now).date && !await DoseLog.exists({ date, scheduleId: r._id });
+      await Reminder.updateOne({ _id: r._id, dueAt: r.dueAt },
+        { $set: { pendingAt: show ? r.dueAt : null, pendingDay: date, dueAt, pushPending: show } });
+      continue;
+    }
     await Reminder.updateOne({ _id: r._id, dueAt: r.dueAt },
       { $set: { pendingAt: r.dueAt, dueAt: followingAlert(r, now), pushPending: true } });
   }
 }
 
-function initial(body) {
+export function initial(body) {
   const now = new Date();
   let dueAt = scheduleInstant(body, body.start);
   if (body.frequency !== 'once' && body.start < localClock(body.zone)(now).date) dueAt = followingAlert(body, now);
@@ -53,11 +66,13 @@ function initial(body) {
 export function remindersRouter() {
   const router = Router();
   router.get('/', async (_req, res) => {
-    const rows = await Reminder.find().select('-pushPending').sort({ createdAt: -1 }).lean();
+    const rows = await Reminder.find({ $or: [{ medicine: trusted({ $ne: true }) },
+      { dueAt: trusted({ $ne: null }) }, { pendingAt: trusted({ $ne: null }) }] })
+      .select('-pushPending -instructions').sort({ createdAt: -1 }).lean();
     sendOk(res, serialize(rows));
   });
   router.get('/:id', validate({ params: idParams }), async (req, res) => {
-    const row = await Reminder.findById(req.params.id).select('-pushPending -leaseUntil').lean();
+    const row = await Reminder.findOne({ _id: req.params.id, medicine: trusted({ $ne: true }) }).select('-pushPending -leaseUntil').lean();
     if (!row) throw Errors.notFound('Reminder');
     sendOk(res, serialize(row));
   });
@@ -70,7 +85,7 @@ export function remindersRouter() {
     sendOk(res, { checked: true });
   });
   router.patch('/:id', validate({ params: idParams, body: reminderBody }), async (req, res) => {
-    const updated = await Reminder.findByIdAndUpdate(req.params.id, { $set: initial(req.body) });
+    const updated = await Reminder.findOneAndUpdate({ _id: req.params.id, medicine: trusted({ $ne: true }) }, { $set: initial(req.body) });
     if (!updated) throw Errors.notFound('Reminder');
     sendOk(res, { updated: true });
   });
@@ -84,7 +99,7 @@ export function remindersRouter() {
     sendOk(res, { updated: true });
   });
   router.delete('/:id', validate({ params: idParams }), async (req, res) => {
-    await Reminder.deleteOne({ _id: req.params.id });
+    await Reminder.deleteOne({ _id: req.params.id, medicine: trusted({ $ne: true }) });
     sendOk(res, { deleted: true });
   });
   return router;

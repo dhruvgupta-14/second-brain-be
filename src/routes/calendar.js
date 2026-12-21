@@ -16,6 +16,7 @@ import { Item } from '../models/item.js';
 import { Term } from '../models/term.js';
 import { BuyItem } from '../models/buy.js';
 import { FocusSession } from './focus.js';
+import { DoseLog } from '../resources/medicines.js';
 import { Reminder, scheduleInstant } from './reminders.js';
 import { Routine } from './routines.js';
 import { Countdown, occurrenceOnOrAfter } from '../resources/countdowns.js';
@@ -100,7 +101,17 @@ export async function calendarEvents({ from, to, zone }) {
         for (const date of projectedDates(r, r.next, from, to))
           add('task', r._id, date, r.title, '/tasks?tab=repeat', undefined, 'Scheduled');
       })),
-    Reminder.find({ $or: [{ dueAt: instants() }, { pendingAt: instants() },
+    Promise.all([Reminder.find({ medicine: true, start: trusted({ $lte: to }) }).lean(),
+      DoseLog.find({ date: range() }).lean()]).then(([schedules, logs]) => {
+      const marked = new Set(logs.map((r) => r.date + r.scheduleId));
+      for (const r of logs)
+        add('medicines', r.scheduleId, r.date, 'Medicine · ' + r.status, '/medicines?date=' + r.date, r.time);
+      for (const r of schedules)
+        for (const date of projectedDates(r, r.start, from, to))
+          if ((!r.end || date <= r.end) && !marked.has(date + r._id))
+            add('medicines', r._id, date, 'Scheduled medicine', '/medicines?date=' + date, r.time);
+    }),
+    Reminder.find({ medicine: trusted({ $ne: true }), $or: [{ dueAt: instants() }, { pendingAt: instants() },
       { frequency: trusted({ $ne: 'once' }), dueAt: trusted({ $lt: parseDay(addDays(to, 2)) }) }] }).lean().then((rows) =>
       rows.forEach((r) => {
         const href = '/reminders?edit=' + r._id;

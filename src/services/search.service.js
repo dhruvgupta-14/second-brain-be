@@ -22,7 +22,8 @@ const sources = [
     title: (d) => d.title, body: (d) => [d.reasoning, d.alternatives, d.outcome].join(' '), href: (d) => '/decisions?edit=' + d._id },
   { kind: 'countdown', model: Countdown, fields: ['title', 'kind', 'notes'],
     title: (d) => d.title, body: (d) => d.notes, href: (d) => '/countdowns?edit=' + d._id },
-  { kind: 'reminder', model: Reminder, fields: ['title'], title: (d) => d.title, href: (d) => '/reminders?edit=' + d._id },
+  { kind: 'reminder', model: Reminder, fields: ['title'], title: (d) => d.title,
+    href: (d) => (d.medicine ? '/medicines' : '/reminders') + '?edit=' + d._id },
   {
     kind: 'area',
     model: LifeArea,
