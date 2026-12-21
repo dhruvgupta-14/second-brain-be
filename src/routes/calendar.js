@@ -1,4 +1,4 @@
-import { localClock, timeZone } from '../utils/schedule.js';
+import { localClock, nextDate, timeZone } from '../utils/schedule.js';
 export { localClock };
 import { Router } from 'express';
 import { z } from 'zod';
@@ -16,7 +16,8 @@ import { Item } from '../models/item.js';
 import { Term } from '../models/term.js';
 import { BuyItem } from '../models/buy.js';
 import { FocusSession } from './focus.js';
-import { Reminder } from './reminders.js';
+import { Reminder, scheduleInstant } from './reminders.js';
+import { Routine } from './routines.js';
 import { Countdown, occurrenceOnOrAfter } from '../resources/countdowns.js';
 import { Decision } from '../resources/decisions.js';
 import { WatchEntry } from '../models/watch.js';
@@ -26,6 +27,17 @@ export const calendarQuery = z.object({
   zone: timeZone,
 }).refine(({ from, to }) => from <= to && diffDays(from, to) <= 41, 'Choose up to six weeks.');
 
+
+// Preview only the requested dates. Future tasks are created on their actual due day.
+export function projectedDates(rule, start, from, to) {
+  const dates = [];
+  let date = start < from ? nextDate(rule, from, true) : start;
+  while (date <= to && dates.length < 44) {
+    dates.push(date);
+    date = nextDate(rule, date);
+  }
+  return dates;
+}
 
 export async function calendarEvents({ from, to, zone }) {
   const clock = localClock(zone);
@@ -79,10 +91,20 @@ export async function calendarEvents({ from, to, zone }) {
       rows.forEach((r) => stamped('goal', r, 'Completed · ' + r.title, '/goals/' + r._id, r.completedAt))),
     FocusSession.find({ finishedAt: instants() }).select('label minutes finishedAt').lean().then((rows) =>
       rows.forEach((r) => stamped('focus', r, r.minutes + ' min · ' + r.label, '/focus', r.finishedAt))),
-    Reminder.find({ $or: [{ dueAt: instants() }, { pendingAt: instants() }] }).select('title dueAt pendingAt').lean().then((rows) =>
+    Routine.find({ paused: false, next: trusted({ $lte: to }) }).lean().then((rows) =>
       rows.forEach((r) => {
-        stamped('reminder', r, r.title, '/reminders', r.dueAt);
-        stamped('reminder', r, r.title, '/reminders', r.pendingAt);
+        for (const date of projectedDates(r, r.next, from, to))
+          add('task', r._id, date, r.title, '/tasks?tab=repeat', undefined, 'Scheduled');
+      })),
+    Reminder.find({ $or: [{ dueAt: instants() }, { pendingAt: instants() },
+      { frequency: trusted({ $ne: 'once' }), dueAt: trusted({ $lt: parseDay(addDays(to, 2)) }) }] }).lean().then((rows) =>
+      rows.forEach((r) => {
+        const href = '/reminders?edit=' + r._id;
+        stamped('reminder', r, r.title, href, r.pendingAt);
+        if (!r.dueAt || r.frequency === 'once') return stamped('reminder', r, r.title, href, r.dueAt);
+        const start = localClock(r.zone)(r.dueAt).date;
+        for (const date of projectedDates(r, start, addDays(from, -1), addDays(to, 1)))
+          stamped('reminder', r, r.title, href, scheduleInstant(r, date));
       })),
     Countdown.find({ $or: [{ date: range() }, { yearly: true }] }).select('date title yearly kind').lean().then((rows) =>
       rows.forEach((r) => add('countdown', r._id, occurrenceOnOrAfter(r, from), r.title, '/countdowns?edit=' + r._id, undefined, r.kind))),
