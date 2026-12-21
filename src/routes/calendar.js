@@ -20,6 +20,7 @@ import { Reminder, scheduleInstant } from './reminders.js';
 import { Routine } from './routines.js';
 import { Countdown, occurrenceOnOrAfter } from '../resources/countdowns.js';
 import { Decision } from '../resources/decisions.js';
+import { WaterEntry } from '../resources/water.js';
 import { WatchEntry } from '../models/watch.js';
 
 export const calendarQuery = z.object({
@@ -114,6 +115,8 @@ export async function calendarEvents({ from, to, zone }) {
         add('decision', r._id, r.date, r.title, href, logged(r.date, r.createdAt));
         if (!r.resolved) add('decision', r._id, r.reviewDate, 'Review · ' + r.title, href);
       })),
+    WaterEntry.find({ date: range() }).select('date time ml').lean().then((rows) =>
+      rows.forEach((r) => add('water', r._id, r.date, r.ml + ' ml water', '/water?date=' + r.date + '&edit=' + r._id, r.time))),
     JournalEntry.find({ date: range() }).select('date title createdAt').lean().then((rows) =>
       rows.forEach((r) => add('journal', r._id, r.date, r.title || 'Journal entry', '/journal/' + r._id, logged(r.date, r.createdAt)))),
   ]);

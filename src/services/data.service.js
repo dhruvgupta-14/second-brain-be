@@ -14,6 +14,8 @@ import { FocusSession } from '../routes/focus.js';
 import { Reminder } from '../routes/reminders.js';
 import { Countdown } from '../resources/countdowns.js';
 import { Decision } from '../resources/decisions.js';
+import { HealthTarget } from '../resources/health.js';
+import { WaterEntry } from '../resources/water.js';
 import { serialize } from '../utils/serialize.js';
 import { purgeItems } from './library/trash.js';
 
@@ -38,6 +40,8 @@ const COLLECTIONS = {
   reminders: Reminder,
   countdowns: Countdown,
   decisions: Decision,
+  healthTargets: HealthTarget,
+  waterEntries: WaterEntry,
   foodEntries: FoodEntry,
 };
 
