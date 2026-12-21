@@ -17,6 +17,7 @@ import { Term } from '../models/term.js';
 import { BuyItem } from '../models/buy.js';
 import { FocusSession } from './focus.js';
 import { Reminder } from './reminders.js';
+import { Countdown, occurrenceOnOrAfter } from '../resources/countdowns.js';
 import { WatchEntry } from '../models/watch.js';
 
 export const calendarQuery = z.object({
@@ -82,6 +83,8 @@ export async function calendarEvents({ from, to, zone }) {
         stamped('reminder', r, r.title, '/reminders', r.dueAt);
         stamped('reminder', r, r.title, '/reminders', r.pendingAt);
       })),
+    Countdown.find({ $or: [{ date: range() }, { yearly: true }] }).select('date title yearly kind').lean().then((rows) =>
+      rows.forEach((r) => add('countdown', r._id, occurrenceOnOrAfter(r, from), r.title, '/countdowns?edit=' + r._id, undefined, r.kind))),
     JournalEntry.find({ date: range() }).select('date title createdAt').lean().then((rows) =>
       rows.forEach((r) => add('journal', r._id, r.date, r.title || 'Journal entry', '/journal/' + r._id, logged(r.date, r.createdAt)))),
   ]);

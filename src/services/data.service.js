@@ -12,6 +12,7 @@ import { WatchEntry } from '../models/watch.js';
 import { Routine } from '../routes/routines.js';
 import { FocusSession } from '../routes/focus.js';
 import { Reminder } from '../routes/reminders.js';
+import { Countdown } from '../resources/countdowns.js';
 import { serialize } from '../utils/serialize.js';
 import { purgeItems } from './library/trash.js';
 
@@ -34,6 +35,7 @@ const COLLECTIONS = {
   routines: Routine,
   focusSessions: FocusSession,
   reminders: Reminder,
+  countdowns: Countdown,
   foodEntries: FoodEntry,
 };
 
