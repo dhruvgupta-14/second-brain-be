@@ -25,6 +25,7 @@ import { countdownResource } from '../resources/countdowns.js';
 import { decisionResource } from '../resources/decisions.js';
 import { targetResource } from '../resources/health.js';
 import { waterResource } from '../resources/water.js';
+import { weightResource } from '../resources/weight.js';
 import { vaultRouter } from './vault.routes.js';
 
 /** Everything under /api. Only /health and /auth/login are public. */
@@ -57,6 +58,7 @@ export function apiRouter(limiters) {
   router.use('/decisions', requireAuth, crudRouter(decisionResource));
   router.use('/targets', requireAuth, crudRouter(targetResource));
   router.use('/water', requireAuth, crudRouter(waterResource));
+  router.use('/weight', requireAuth, crudRouter(weightResource));
   router.use('/vault', requireAuth, vaultRouter(limiters));
   router.use('/items', requireAuth, itemsRouter());
   router.use('/settings', requireAuth, settingsRouter(limiters));
