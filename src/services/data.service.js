@@ -10,6 +10,7 @@ import { SleepSession } from '../models/sleep.js';
 import { Term } from '../models/term.js';
 import { WatchEntry } from '../models/watch.js';
 import { Routine } from '../routes/routines.js';
+import { FocusSession } from '../routes/focus.js';
 import { serialize } from '../utils/serialize.js';
 import { purgeItems } from './library/trash.js';
 
@@ -30,6 +31,7 @@ const COLLECTIONS = {
   expenses: Expense,
   monthlyBudgets: MonthlyBudget,
   routines: Routine,
+  focusSessions: FocusSession,
   foodEntries: FoodEntry,
 };
 

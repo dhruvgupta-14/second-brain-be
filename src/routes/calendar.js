@@ -15,6 +15,7 @@ import { SleepSession } from '../models/sleep.js';
 import { Item } from '../models/item.js';
 import { Term } from '../models/term.js';
 import { BuyItem } from '../models/buy.js';
+import { FocusSession } from './focus.js';
 import { WatchEntry } from '../models/watch.js';
 
 export const calendarQuery = z.object({
@@ -73,6 +74,8 @@ export async function calendarEvents({ from, to, zone }) {
       rows.forEach((r) => stamped('buy', r, r.title, '/buylist?edit=' + r._id, r.boughtAt))),
     Goal.find({ completedAt: instants() }).select('title completedAt').lean().then((rows) =>
       rows.forEach((r) => stamped('goal', r, 'Completed · ' + r.title, '/goals/' + r._id, r.completedAt))),
+    FocusSession.find({ finishedAt: instants() }).select('label minutes finishedAt').lean().then((rows) =>
+      rows.forEach((r) => stamped('focus', r, r.minutes + ' min · ' + r.label, '/focus', r.finishedAt))),
     JournalEntry.find({ date: range() }).select('date title createdAt').lean().then((rows) =>
       rows.forEach((r) => add('journal', r._id, r.date, r.title || 'Journal entry', '/journal/' + r._id, logged(r.date, r.createdAt)))),
   ]);
