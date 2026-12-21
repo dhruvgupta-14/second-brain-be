@@ -1,0 +1,83 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { validate } from '../middleware/validate.js';
+import { day } from '../validators/common.js';
+import { sendOk } from '../utils/response.js';
+import { addDays, diffDays, parseDay } from '../utils/dates.js';
+import { trusted } from '../lib/filters.js';
+import { Task, Goal, HabitLog } from '../models/action.js';
+import { Expense } from '../models/expense.js';
+import { FoodEntry } from '../models/food.js';
+import { JournalEntry } from '../models/journal.js';
+import { SleepSession } from '../models/sleep.js';
+import { WatchEntry } from '../models/watch.js';
+
+export const calendarQuery = z.object({
+  from: day, to: day,
+  zone: z.string().max(80).refine((timeZone) => {
+    try { new Intl.DateTimeFormat('en', { timeZone }); return true; } catch { return false; }
+  }),
+}).refine(({ from, to }) => from <= to && diffDays(from, to) <= 41, 'Choose up to six weeks.');
+
+export function localClock(zone) {
+  const format = new Intl.DateTimeFormat('sv-SE', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  return (instant) => {
+    const parts = Object.fromEntries(format.formatToParts(instant).map(({ type, value }) => [type, value]));
+    return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+  };
+}
+
+export async function calendarEvents({ from, to, zone }) {
+  const clock = localClock(zone);
+  const range = () => trusted({ $gte: from, $lte: to });
+  // Pad UTC queries for all offsets, then filter on the actual device calendar.
+  const instants = () => trusted({ $gte: parseDay(addDays(from, -1)), $lt: parseDay(addDays(to, 2)) });
+  const events = [];
+  function add(type, id, date, title, href, time, detail) {
+    if (date >= from && date <= to) events.push({ type, id: String(id), date, title, href, time, detail });
+  }
+  function stamped(type, row, title, href, instant) {
+    if (!instant) return;
+    const { date, time } = clock(instant);
+    add(type, row._id, date, title, href, time);
+  }
+  // A creation timestamp is only meaningful on the same local date as the log.
+  function logged(date, instant) {
+    if (!instant) return;
+    const when = clock(instant);
+    return when.date === date ? when.time : undefined;
+  }
+  await Promise.all([
+    Task.find({ status: trusted({ $ne: 'CANCELLED' }), $or: [{ dueDate: range() }, { completedAt: instants() }] })
+      .select('title dueDate completedAt').lean().then((rows) => rows.forEach((row) => {
+        const href = '/tasks?edit=' + row._id;
+        if (!row.completedAt || clock(row.completedAt).date !== row.dueDate)
+          add('task', row._id, row.dueDate, row.title, href, undefined, 'Due');
+        stamped('task', row, 'Completed · ' + row.title, href, row.completedAt);
+      })),
+    Goal.find({ targetDate: range(), isArchived: false }).select('title targetDate').lean().then((rows) =>
+      rows.forEach((r) => add('goal', r._id, r.targetDate, r.title, '/goals/' + r._id, undefined, 'Target date'))),
+    HabitLog.find({ date: range(), completed: true }).populate('habitId', 'name').lean().then((rows) =>
+      rows.forEach((r) => add('habit', r._id, r.date, r.habitId?.name || 'Completed habit', '/habits', logged(r.date, r.updatedAt)))),
+    Expense.find({ date: range() }).select('date amountPaise purpose createdAt').lean().then((rows) =>
+      rows.forEach((r) => add('expense', r._id, r.date, r.purpose, '/expenses?edit=' + r._id + '&month=' + r.date.slice(0, 7),
+        logged(r.date, r.createdAt), '₹' + (r.amountPaise / 100).toLocaleString('en-IN')))),
+    FoodEntry.find({ date: range() }).select('date time food meal').lean().then((rows) =>
+      rows.forEach((r) => add('food', r._id, r.date, r.food.slice(0, 100), '/food?date=' + r.date + '&edit=' + r._id, r.time, r.meal))),
+    SleepSession.find({ sleepDate: range() }).select('sleepDate startAt endAt label').lean().then((rows) =>
+      rows.forEach((r) => add('sleep', r._id, r.sleepDate, r.label || 'Woke up', '/sleep?date=' + r.sleepDate + '&edit=' + r._id,
+        logged(r.sleepDate, r.endAt), Math.round((r.endAt - r.startAt) / 60000) + ' min'))),
+    WatchEntry.find({ watchedOn: range(), status: 'WATCHED' }).select('title watchedOn updatedAt').lean().then((rows) =>
+      rows.forEach((r) => add('watch', r._id, r.watchedOn, r.title, '/watchlist?status=WATCHED&edit=' + r._id, logged(r.watchedOn, r.updatedAt)))),
+    JournalEntry.find({ date: range() }).select('date title createdAt').lean().then((rows) =>
+      rows.forEach((r) => add('journal', r._id, r.date, r.title || 'Journal entry', '/journal/' + r._id, logged(r.date, r.createdAt)))),
+  ]);
+  return events.sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '') || a.id.localeCompare(b.id));
+}
+
+export function calendarRouter() {
+  const router = Router();
+  router.get('/', validate({ query: calendarQuery }), async (_req, res) => sendOk(res, await calendarEvents(res.locals.query)));
+  return router;
+}
