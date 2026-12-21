@@ -28,6 +28,7 @@ import { waterResource } from '../resources/water.js';
 import { weightResource } from '../resources/weight.js';
 import { workoutResource, planResource } from '../resources/workouts.js';
 import { workoutStatsRouter } from './workoutStats.js';
+import { moodResource } from '../resources/mood.js';
 import { vaultRouter } from './vault.routes.js';
 
 /** Everything under /api. Only /health and /auth/login are public. */
@@ -64,6 +65,7 @@ export function apiRouter(limiters) {
   router.use('/workout-plans', requireAuth, crudRouter(planResource));
   router.use('/workouts', requireAuth, crudRouter(workoutResource));
   router.use('/workout-stats', requireAuth, workoutStatsRouter());
+  router.use('/mood', requireAuth, crudRouter(moodResource));
   router.use('/vault', requireAuth, vaultRouter(limiters));
   router.use('/items', requireAuth, itemsRouter());
   router.use('/settings', requireAuth, settingsRouter(limiters));

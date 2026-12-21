@@ -18,6 +18,7 @@ import { HealthTarget } from '../resources/health.js';
 import { WaterEntry } from '../resources/water.js';
 import { WeightEntry } from '../resources/weight.js';
 import { Workout, WorkoutPlan } from '../resources/workouts.js';
+import { MoodEntry } from '../resources/mood.js';
 import { serialize } from '../utils/serialize.js';
 import { purgeItems } from './library/trash.js';
 
@@ -47,6 +48,7 @@ const COLLECTIONS = {
   weightEntries: WeightEntry,
   workouts: Workout,
   workoutPlans: WorkoutPlan,
+  moodEntries: MoodEntry,
   foodEntries: FoodEntry,
 };
 
