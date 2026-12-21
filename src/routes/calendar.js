@@ -10,6 +10,9 @@ import { Expense } from '../models/expense.js';
 import { FoodEntry } from '../models/food.js';
 import { JournalEntry } from '../models/journal.js';
 import { SleepSession } from '../models/sleep.js';
+import { Item } from '../models/item.js';
+import { Term } from '../models/term.js';
+import { BuyItem } from '../models/buy.js';
 import { WatchEntry } from '../models/watch.js';
 
 export const calendarQuery = z.object({
@@ -70,6 +73,14 @@ export async function calendarEvents({ from, to, zone }) {
         logged(r.sleepDate, r.endAt), Math.round((r.endAt - r.startAt) / 60000) + ' min'))),
     WatchEntry.find({ watchedOn: range(), status: 'WATCHED' }).select('title watchedOn updatedAt').lean().then((rows) =>
       rows.forEach((r) => add('watch', r._id, r.watchedOn, r.title, '/watchlist?status=WATCHED&edit=' + r._id, logged(r.watchedOn, r.updatedAt)))),
+    Item.find({ createdAt: instants(), deletedAt: null }).select('title createdAt').lean().then((rows) =>
+      rows.forEach((r) => stamped('saved', r, r.title, '/library?item=' + r._id, r.createdAt))),
+    Term.find({ createdAt: instants() }).select('term createdAt').lean().then((rows) =>
+      rows.forEach((r) => stamped('term', r, r.term, '/terms?edit=' + r._id, r.createdAt))),
+    BuyItem.find({ boughtAt: instants() }).select('title boughtAt').lean().then((rows) =>
+      rows.forEach((r) => stamped('buy', r, r.title, '/buylist?edit=' + r._id, r.boughtAt))),
+    Goal.find({ completedAt: instants() }).select('title completedAt').lean().then((rows) =>
+      rows.forEach((r) => stamped('goal', r, 'Completed · ' + r.title, '/goals/' + r._id, r.completedAt))),
     JournalEntry.find({ date: range() }).select('date title createdAt').lean().then((rows) =>
       rows.forEach((r) => add('journal', r._id, r.date, r.title || 'Journal entry', '/journal/' + r._id, logged(r.date, r.createdAt)))),
   ]);
