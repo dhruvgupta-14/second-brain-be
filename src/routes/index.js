@@ -31,6 +31,7 @@ import { workoutStatsRouter } from './workoutStats.js';
 import { moodResource } from '../resources/mood.js';
 import { medicinesRouter } from './medicines.js';
 import { screenResource } from '../resources/screen.js';
+import { healthRouter } from './health.js';
 import { vaultRouter } from './vault.routes.js';
 
 /** Everything under /api. Only /health and /auth/login are public. */
@@ -70,6 +71,7 @@ export function apiRouter(limiters) {
   router.use('/mood', requireAuth, crudRouter(moodResource));
   router.use('/medicines', requireAuth, medicinesRouter());
   router.use('/screen', requireAuth, crudRouter(screenResource));
+  router.use('/health-overview', requireAuth, healthRouter());
   router.use('/vault', requireAuth, vaultRouter(limiters));
   router.use('/items', requireAuth, itemsRouter());
   router.use('/settings', requireAuth, settingsRouter(limiters));

@@ -6,6 +6,7 @@ import { day, partialNonEmpty, shortText } from '../validators/common.js';
 
 const timestamp = z.iso.datetime({ offset: true });
 const fields = {
+  kind: z.enum(['auto', 'main', 'nap']).optional(),
   startAt: timestamp,
   endAt: timestamp,
   label: shortText(120).nullish(),

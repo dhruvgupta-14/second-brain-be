@@ -5,6 +5,7 @@ const sleepSessionSchema = new Schema(
   {
     // The local calendar day the user woke up (also the day credited with this session).
     sleepDate: requiredDay,
+    kind: { type: String, enum: ['auto', 'main', 'nap'] },
     startAt: { type: Date, required: true },
     endAt: { type: Date, required: true },
     label: { type: String, default: null, maxlength: 120 },
