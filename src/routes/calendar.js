@@ -18,6 +18,7 @@ import { BuyItem } from '../models/buy.js';
 import { FocusSession } from './focus.js';
 import { Reminder } from './reminders.js';
 import { Countdown, occurrenceOnOrAfter } from '../resources/countdowns.js';
+import { Decision } from '../resources/decisions.js';
 import { WatchEntry } from '../models/watch.js';
 
 export const calendarQuery = z.object({
@@ -85,6 +86,12 @@ export async function calendarEvents({ from, to, zone }) {
       })),
     Countdown.find({ $or: [{ date: range() }, { yearly: true }] }).select('date title yearly kind').lean().then((rows) =>
       rows.forEach((r) => add('countdown', r._id, occurrenceOnOrAfter(r, from), r.title, '/countdowns?edit=' + r._id, undefined, r.kind))),
+    Decision.find({ $or: [{ date: range() }, { reviewDate: range() }] }).select('date title reviewDate resolved createdAt').lean().then((rows) =>
+      rows.forEach((r) => {
+        const href = '/decisions?edit=' + r._id;
+        add('decision', r._id, r.date, r.title, href, logged(r.date, r.createdAt));
+        if (!r.resolved) add('decision', r._id, r.reviewDate, 'Review · ' + r.title, href);
+      })),
     JournalEntry.find({ date: range() }).select('date title createdAt').lean().then((rows) =>
       rows.forEach((r) => add('journal', r._id, r.date, r.title || 'Journal entry', '/journal/' + r._id, logged(r.date, r.createdAt)))),
   ]);

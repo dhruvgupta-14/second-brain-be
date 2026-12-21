@@ -56,6 +56,11 @@ export function remindersRouter() {
     const rows = await Reminder.find().select('-pushPending').sort({ createdAt: -1 }).lean();
     sendOk(res, serialize(rows));
   });
+  router.get('/:id', validate({ params: idParams }), async (req, res) => {
+    const row = await Reminder.findById(req.params.id).select('-pushPending -leaseUntil').lean();
+    if (!row) throw Errors.notFound('Reminder');
+    sendOk(res, serialize(row));
+  });
   router.post('/', validate({ body: reminderBody }), async (req, res) => {
     const created = await Reminder.create(initial(req.body));
     sendOk(res, { id: created.id }, 201);

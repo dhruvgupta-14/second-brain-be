@@ -22,6 +22,7 @@ import { focusRouter } from './focus.js';
 import { remindersRouter } from './reminders.js';
 import { pushRouter, scheduledDispatch } from './push.js';
 import { countdownResource } from '../resources/countdowns.js';
+import { decisionResource } from '../resources/decisions.js';
 import { vaultRouter } from './vault.routes.js';
 
 /** Everything under /api. Only /health and /auth/login are public. */
@@ -51,6 +52,7 @@ export function apiRouter(limiters) {
   router.post('/push/dispatch', scheduledDispatch);
   router.use('/push', requireAuth, pushRouter());
   router.use('/countdowns', requireAuth, crudRouter(countdownResource));
+  router.use('/decisions', requireAuth, crudRouter(decisionResource));
   router.use('/vault', requireAuth, vaultRouter(limiters));
   router.use('/items', requireAuth, itemsRouter());
   router.use('/settings', requireAuth, settingsRouter(limiters));

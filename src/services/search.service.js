@@ -11,10 +11,18 @@ import { JournalEntry } from '../models/journal.js';
 import { SleepSession } from '../models/sleep.js';
 import { Term } from '../models/term.js';
 import { WatchEntry } from '../models/watch.js';
+import { Decision } from '../resources/decisions.js';
+import { Countdown } from '../resources/countdowns.js';
+import { Reminder } from '../routes/reminders.js';
 import { snippet } from '../utils/text.js';
 import { cleanPreview } from './library/instagram.js';
 
 const sources = [
+  { kind: 'decision', model: Decision, fields: ['title', 'reasoning', 'alternatives', 'outcome'],
+    title: (d) => d.title, body: (d) => [d.reasoning, d.alternatives, d.outcome].join(' '), href: (d) => '/decisions?edit=' + d._id },
+  { kind: 'countdown', model: Countdown, fields: ['title', 'kind', 'notes'],
+    title: (d) => d.title, body: (d) => d.notes, href: (d) => '/countdowns?edit=' + d._id },
+  { kind: 'reminder', model: Reminder, fields: ['title'], title: (d) => d.title, href: (d) => '/reminders?edit=' + d._id },
   {
     kind: 'area',
     model: LifeArea,
