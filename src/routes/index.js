@@ -47,6 +47,7 @@ import { IdeaResource } from '../resources/ideas.js';
 import { PersonResource } from '../resources/people.js';
 import { TripResource } from '../resources/travel.js';
 import { CollectionResource } from '../resources/collections.js';
+import { reportsRouter } from './reports.js';
 import { vaultRouter } from './vault.routes.js';
 
 /** Everything under /api. Only /health and /auth/login are public. */
@@ -102,6 +103,7 @@ export function apiRouter(limiters) {
   router.use('/people', requireAuth, crudRouter(PersonResource));
   router.use('/travel', requireAuth, crudRouter(TripResource));
   router.use('/collections', requireAuth, crudRouter(CollectionResource));
+  router.use('/reports', requireAuth, reportsRouter());
   router.use('/vault', requireAuth, vaultRouter(limiters));
   router.use('/items', requireAuth, itemsRouter());
   router.use('/settings', requireAuth, settingsRouter(limiters));
