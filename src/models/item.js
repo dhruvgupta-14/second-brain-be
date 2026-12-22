@@ -39,6 +39,8 @@ const itemSchema = new Schema(
 
     collectionIds: [{ type: Schema.Types.ObjectId, ref: 'Collection', index: true }],
     tags: { type: [String], default: [] },
+    queuePosition: Number,
+    watchedAt: Date,
     pinned: { type: Boolean, default: false },
     status: { type: String, enum: ITEM_STATUSES, default: 'inbox' },
 

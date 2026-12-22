@@ -14,6 +14,7 @@ import {
   uploadCover,
   uploadItem,
 } from '../controllers/items.controller.js';
+import { queueAction } from '../services/library/queue.js';
 import { uploadSingleFile } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
 import { ITEM_CATEGORIES, ITEM_STATUSES } from '../models/enums.js';
@@ -27,6 +28,7 @@ const categoryList = z
   .refine((list) => list.every((c) => ITEM_CATEGORIES.includes(c)), `Use any of: ${ITEM_CATEGORIES.join(', ')}.`);
 
 const listQuery = z.object({
+  watch: z.enum(['queue', 'watched']).optional(),
   collection: objectId.optional(),
   category: categoryList.optional(),
   tag: z.string().max(300).transform(normalizeTags).optional(),
@@ -93,6 +95,12 @@ export function itemsRouter() {
   router.post('/upload', uploadSingleFile, validate({ body: uploadBody }), uploadItem);
   router.delete('/trash', emptyTrash);
 
+  router.post('/:id/queue', validate({ params: idParams, body: z.object({
+    action: z.enum(['add', 'remove', 'watched', 'up', 'down']),
+  }) }), async (req, res) => {
+    await queueAction(req.params.id, req.body.action);
+    res.json({ success:true, data:{ updated:true } });
+  });
   router.get('/:id', validate({ params: idParams }), getItem);
   router.post('/:id/preview', validate({ params: idParams }), refreshPreview);
   router.post('/:id/cover', validate({ params: idParams }), uploadSingleFile, uploadCover);

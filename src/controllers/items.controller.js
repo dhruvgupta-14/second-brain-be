@@ -48,6 +48,8 @@ export async function listItems(_req, res) {
   if (q.tag?.length) filter.tags = trusted({ $all: q.tag });
   if (q.collection) filter.collectionIds = q.collection;
   if (q.status) filter.status = q.status;
+  if (q.watch === 'queue') filter.queuePosition = trusted({ $ne: null });
+  if (q.watch === 'watched') filter.watchedAt = trusted({ $ne: null });
   if (q.pinned) filter.pinned = true;
   if (q.lifeAreaId) filter.lifeAreaId = q.lifeAreaId;
   if (q.goalId) filter.goalId = q.goalId;
@@ -65,6 +67,8 @@ export async function listItems(_req, res) {
     }
   }
 
+  if (q.watch === 'queue') sort = { queuePosition: 1, _id: 1 };
+  if (q.watch === 'watched') sort = { watchedAt: -1, _id: 1 };
   const [docs, total] = await Promise.all([
     Item.find(filter).sort(sort).skip((q.page - 1) * q.limit).limit(q.limit).lean(),
     Item.countDocuments(filter),
