@@ -14,6 +14,7 @@ import {
   uploadCover,
   uploadItem,
 } from '../controllers/items.controller.js';
+import { bulkAction, bulkBody } from '../services/library/bulk.js';
 import { auditLink, duplicateGroups } from '../services/library/links.js';
 import { dailyPicks } from '../services/library/rediscover.js';
 import { day } from '../validators/common.js';
@@ -96,6 +97,7 @@ export function itemsRouter() {
   router.get('/', validate({ query: listQuery }), listItems);
   router.get('/rediscover', validate({ query:z.object({ today:day }) }), async (_req, res) =>
     sendOk(res, await dailyPicks(res.locals.query.today)));
+  router.post('/bulk', validate({ body:bulkBody }), async (req, res) => sendOk(res, await bulkAction(req.body)));
   router.get('/duplicates', async (_req, res) => sendOk(res, await duplicateGroups()));
   router.post('/:id/check', validate({ params:idParams }), async (req, res) => sendOk(res, await auditLink(req.params.id)));
   router.get('/stats', itemStats);
