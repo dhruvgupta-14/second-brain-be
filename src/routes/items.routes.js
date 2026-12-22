@@ -14,6 +14,9 @@ import {
   uploadCover,
   uploadItem,
 } from '../controllers/items.controller.js';
+import { dailyPicks } from '../services/library/rediscover.js';
+import { day } from '../validators/common.js';
+import { sendOk } from '../utils/response.js';
 import { queueAction } from '../services/library/queue.js';
 import { uploadSingleFile } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
@@ -89,6 +92,8 @@ export function itemsRouter() {
   const router = Router();
 
   router.get('/', validate({ query: listQuery }), listItems);
+  router.get('/rediscover', validate({ query:z.object({ today:day }) }), async (_req, res) =>
+    sendOk(res, await dailyPicks(res.locals.query.today)));
   router.get('/stats', itemStats);
   router.get('/tags', listTags);
   router.post('/', validate({ body: createBody }), createItem);
