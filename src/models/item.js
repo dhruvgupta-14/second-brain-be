@@ -27,6 +27,7 @@ const itemSchema = new Schema(
     /** Canonical form of `url`, used to detect duplicates. Never sent to clients. */
     urlKey: { type: String, default: null, select: false },
 
+    takeaway: { type:String, maxlength:5000 },
     content: { type: String, default: null, maxlength: 100_000 }, // note body
     description: { type: String, default: null, maxlength: 2000 }, // fetched preview text
     thumbnail: { type: String, default: null },

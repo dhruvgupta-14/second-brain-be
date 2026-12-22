@@ -71,6 +71,7 @@ const uploadBody = z.object({
 });
 
 const updateBody = partialNonEmpty({
+  takeaway: shortText(5000),
   collectionIds: z.array(objectId).max(100).transform((ids) => [...new Set(ids)]),
   title: nameField('item', 300),
   content: z.string().trim().min(1, 'A note needs some text.').max(100_000, 'That note is too long.'),
