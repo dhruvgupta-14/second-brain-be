@@ -31,6 +31,7 @@ import { Subscription } from '../resources/subscriptions.js';
 import { SavingsGoal } from '../resources/savings.js';
 import { Course } from '../resources/learning.js';
 import { Person } from '../resources/people.js';
+import { Trip } from '../resources/travel.js';
 import { WatchEntry } from '../models/watch.js';
 
 export const calendarQuery = z.object({
@@ -162,6 +163,13 @@ export async function calendarEvents({ from, to, zone }) {
         if (r.followUp) add('people', r._id, r.followUp, 'Follow up · ' + r.title, href, r.time);
         if (r.birthday) add('people', 'birthday/' + r._id, occurrenceOnOrAfter({ date:r.birthday, yearly:true }, from),
           'Birthday · ' + r.title, href);
+      })),
+    Trip.find({ $or:[{ start:range() }, { end:range() }, { 'itinerary.date':range() }] })
+      .select('title start end itinerary').lean().then((rows) => rows.forEach((r) => {
+        const href = '/travel?edit=' + r._id;
+        add('travel', r._id, r.start, 'Trip · ' + r.title, href);
+        if (r.start !== r.end) add('travel', 'end/' + r._id, r.end, 'Return · ' + r.title, href);
+        r.itinerary.forEach((e, i) => add('travel', r._id + '/' + i, e.date, e.title, href, undefined, r.title));
       })),
     JournalEntry.find({ date: range() }).select('date title createdAt').lean().then((rows) =>
       rows.forEach((r) => add('journal', r._id, r.date, r.title || 'Journal entry', '/journal/' + r._id, logged(r.date, r.createdAt)))),

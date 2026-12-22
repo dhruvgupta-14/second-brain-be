@@ -45,6 +45,7 @@ import { flashcardsRouter } from './flashcards.js';
 import { QuoteResource } from '../resources/quotes.js';
 import { IdeaResource } from '../resources/ideas.js';
 import { PersonResource } from '../resources/people.js';
+import { TripResource } from '../resources/travel.js';
 import { vaultRouter } from './vault.routes.js';
 
 /** Everything under /api. Only /health and /auth/login are public. */
@@ -98,6 +99,7 @@ export function apiRouter(limiters) {
   router.use('/quotes', requireAuth, crudRouter(QuoteResource));
   router.use('/ideas', requireAuth, crudRouter(IdeaResource));
   router.use('/people', requireAuth, crudRouter(PersonResource));
+  router.use('/travel', requireAuth, crudRouter(TripResource));
   router.use('/vault', requireAuth, vaultRouter(limiters));
   router.use('/items', requireAuth, itemsRouter());
   router.use('/settings', requireAuth, settingsRouter(limiters));
