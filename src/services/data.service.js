@@ -23,6 +23,7 @@ import { DoseLog } from '../resources/medicines.js';
 import { ScreenEntry } from '../resources/screen.js';
 import { Income } from '../resources/income.js';
 import { Subscription } from '../resources/subscriptions.js';
+import { Loan } from '../resources/loans.js';
 import { serialize } from '../utils/serialize.js';
 import { purgeItems } from './library/trash.js';
 
@@ -57,6 +58,7 @@ const COLLECTIONS = {
   screenEntries: ScreenEntry,
   income: Income,
   subscriptions: Subscription,
+  loans: Loan,
   foodEntries: FoodEntry,
 };
 

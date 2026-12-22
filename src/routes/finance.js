@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { validate } from '../middleware/validate.js';
 import { Expense } from '../models/expense.js';
 import { Subscription, renewal } from '../resources/subscriptions.js';
+import { Loan } from '../resources/loans.js';
 import { Income } from '../resources/income.js';
 import { month } from '../resources/records.js';
 import { addDays } from '../utils/dates.js';
@@ -37,7 +38,13 @@ export function financeRouter() {
     const active = await Subscription.find({ active: true }).lean();
     const renewals = active.filter((r) => renewal(r, end + '-01').startsWith(end))
       .reduce((n, r) => n + r.amountPaise, 0);
-    sendOk(res, { flow: cashFlow(months, income, expenses), renewals });
+    const outstanding = { Lent: 0, Borrowed: 0 };
+    for (const r of await Loan.find().lean()) {
+      if (r.date > end + '-31') continue;
+      outstanding[r.direction] += r.amountPaise - r.payments
+        .filter((p) => p.date <= end + '-31').reduce((n, p) => n + p.amountPaise, 0);
+    }
+    sendOk(res, { flow: cashFlow(months, income, expenses), renewals, outstanding });
   });
   return router;
 }
