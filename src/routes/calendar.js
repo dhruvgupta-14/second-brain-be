@@ -30,6 +30,7 @@ import { Income } from '../resources/income.js';
 import { Subscription } from '../resources/subscriptions.js';
 import { SavingsGoal } from '../resources/savings.js';
 import { Course } from '../resources/learning.js';
+import { Person } from '../resources/people.js';
 import { WatchEntry } from '../models/watch.js';
 
 export const calendarQuery = z.object({
@@ -155,6 +156,13 @@ export async function calendarEvents({ from, to, zone }) {
     Course.find({ 'sessions.date': range() }).select('title sessions').lean().then((rows) =>
       rows.forEach((r) => r.sessions.forEach((s, i) => add('learning', r._id + '/' + i, s.date,
         r.title, '/learning?edit=' + r._id, undefined, s.minutes + ' min')))),
+    Person.find({ $or: [{ followUp: range() }, { birthday: trusted({ $ne: null }) }] })
+      .select('title followUp time birthday').lean().then((rows) => rows.forEach((r) => {
+        const href = '/people?edit=' + r._id;
+        if (r.followUp) add('people', r._id, r.followUp, 'Follow up · ' + r.title, href, r.time);
+        if (r.birthday) add('people', 'birthday/' + r._id, occurrenceOnOrAfter({ date:r.birthday, yearly:true }, from),
+          'Birthday · ' + r.title, href);
+      })),
     JournalEntry.find({ date: range() }).select('date title createdAt').lean().then((rows) =>
       rows.forEach((r) => add('journal', r._id, r.date, r.title || 'Journal entry', '/journal/' + r._id, logged(r.date, r.createdAt)))),
   ]);

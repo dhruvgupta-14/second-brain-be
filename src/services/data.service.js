@@ -31,6 +31,7 @@ import { Book } from '../resources/books.js';
 import { Course } from '../resources/learning.js';
 import { Quote } from '../resources/quotes.js';
 import { Idea } from '../resources/ideas.js';
+import { Person } from '../resources/people.js';
 import { serialize } from '../utils/serialize.js';
 import { purgeItems } from './library/trash.js';
 
@@ -73,6 +74,7 @@ const COLLECTIONS = {
   learning: Course,
   quotes: Quote,
   ideas: Idea,
+  people: Person,
   foodEntries: FoodEntry,
 };
 
