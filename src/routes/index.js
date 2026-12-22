@@ -41,6 +41,7 @@ import { WealthSnapshotResource } from '../resources/wealth.js';
 import { BillResource } from '../resources/bills.js';
 import { BookResource } from '../resources/books.js';
 import { CourseResource } from '../resources/learning.js';
+import { flashcardsRouter } from './flashcards.js';
 import { vaultRouter } from './vault.routes.js';
 
 /** Everything under /api. Only /health and /auth/login are public. */
@@ -90,6 +91,7 @@ export function apiRouter(limiters) {
   router.use('/bills', requireAuth, crudRouter(BillResource));
   router.use('/books', requireAuth, crudRouter(BookResource));
   router.use('/learning', requireAuth, crudRouter(CourseResource));
+  router.use('/flashcards', requireAuth, flashcardsRouter());
   router.use('/vault', requireAuth, vaultRouter(limiters));
   router.use('/items', requireAuth, itemsRouter());
   router.use('/settings', requireAuth, settingsRouter(limiters));
