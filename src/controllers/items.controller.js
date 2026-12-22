@@ -1,6 +1,7 @@
 // Library: links, notes, images and documents.
 // Inputs arrive already validated by the Zod schemas in routes/items.routes.js.
 import { inArray, trusted } from '../lib/filters.js';
+import { Collection } from '../resources/collections.js';
 import { Goal } from '../models/action.js';
 import { ITEM_CATEGORIES } from '../models/enums.js';
 import { Item } from '../models/item.js';
@@ -45,6 +46,7 @@ export async function listItems(_req, res) {
   const filter = { deletedAt: q.trash ? trusted({ $ne: null }) : null };
   if (q.category?.length) filter.category = inArray(q.category);
   if (q.tag?.length) filter.tags = trusted({ $all: q.tag });
+  if (q.collection) filter.collectionIds = q.collection;
   if (q.status) filter.status = q.status;
   if (q.pinned) filter.pinned = true;
   if (q.lifeAreaId) filter.lifeAreaId = q.lifeAreaId;
@@ -250,6 +252,9 @@ export async function updateItem(req, res) {
   if (req.body.content !== undefined && item.category !== 'note') {
     throw Errors.validation({ content: ['Only notes have editable content.'] });
   }
+  const ids = req.body.collectionIds;
+  if (ids?.length && await Collection.countDocuments({ _id: inArray(ids) }) !== ids.length)
+    throw Errors.notFound('Collection');
   const patch = await inheritArea(req.body);
   item.set(patch);
   await item.save();

@@ -33,6 +33,7 @@ import { Quote } from '../resources/quotes.js';
 import { Idea } from '../resources/ideas.js';
 import { Person } from '../resources/people.js';
 import { Trip } from '../resources/travel.js';
+import { Collection } from '../resources/collections.js';
 import { serialize } from '../utils/serialize.js';
 import { purgeItems } from './library/trash.js';
 
@@ -77,6 +78,7 @@ const COLLECTIONS = {
   ideas: Idea,
   people: Person,
   travel: Trip,
+  collections: Collection,
   foodEntries: FoodEntry,
 };
 

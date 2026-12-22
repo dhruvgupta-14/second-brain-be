@@ -36,6 +36,7 @@ const itemSchema = new Schema(
 
     file: { type: fileSchema, default: undefined },
 
+    collectionIds: [{ type: Schema.Types.ObjectId, ref: 'Collection', index: true }],
     tags: { type: [String], default: [] },
     pinned: { type: Boolean, default: false },
     status: { type: String, enum: ITEM_STATUSES, default: 'inbox' },

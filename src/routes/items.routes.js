@@ -27,6 +27,7 @@ const categoryList = z
   .refine((list) => list.every((c) => ITEM_CATEGORIES.includes(c)), `Use any of: ${ITEM_CATEGORIES.join(', ')}.`);
 
 const listQuery = z.object({
+  collection: objectId.optional(),
   category: categoryList.optional(),
   tag: z.string().max(300).transform(normalizeTags).optional(),
   q: searchText,
@@ -70,6 +71,7 @@ const uploadBody = z.object({
 });
 
 const updateBody = partialNonEmpty({
+  collectionIds: z.array(objectId).max(100).transform((ids) => [...new Set(ids)]),
   title: nameField('item', 300),
   content: z.string().trim().min(1, 'A note needs some text.').max(100_000, 'That note is too long.'),
   description: description.nullable(),
