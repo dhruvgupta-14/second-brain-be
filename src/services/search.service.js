@@ -23,7 +23,7 @@ const sources = [
   { kind: 'countdown', model: Countdown, fields: ['title', 'kind', 'notes'],
     title: (d) => d.title, body: (d) => d.notes, href: (d) => '/countdowns?edit=' + d._id },
   { kind: 'reminder', model: Reminder, fields: ['title'], title: (d) => d.title,
-    href: (d) => (d.medicine ? '/medicines' : '/reminders') + '?edit=' + d._id },
+    href: (d) => d.source ? '/' + d.source.replace('/', '?edit=') : (d.medicine ? '/medicines' : '/reminders') + '?edit=' + d._id },
   {
     kind: 'area',
     model: LifeArea,

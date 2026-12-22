@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../middleware/validate.js';
 import { Expense } from '../models/expense.js';
+import { Subscription, renewal } from '../resources/subscriptions.js';
 import { Income } from '../resources/income.js';
 import { month } from '../resources/records.js';
 import { addDays } from '../utils/dates.js';
@@ -33,7 +34,10 @@ export function financeRouter() {
     const months = [end];
     while (months.length < 6) months.unshift(addDays(months[0] + '-01', -1).slice(0, 7));
     const [income, expenses] = await Promise.all([totals(Income, months[0], end), totals(Expense, months[0], end)]);
-    sendOk(res, { flow: cashFlow(months, income, expenses) });
+    const active = await Subscription.find({ active: true }).lean();
+    const renewals = active.filter((r) => renewal(r, end + '-01').startsWith(end))
+      .reduce((n, r) => n + r.amountPaise, 0);
+    sendOk(res, { flow: cashFlow(months, income, expenses), renewals });
   });
   return router;
 }

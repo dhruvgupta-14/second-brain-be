@@ -34,6 +34,7 @@ import { screenResource } from '../resources/screen.js';
 import { healthRouter } from './health.js';
 import { IncomeResource } from '../resources/income.js';
 import { financeRouter } from './finance.js';
+import { SubscriptionResource } from '../resources/subscriptions.js';
 import { vaultRouter } from './vault.routes.js';
 
 /** Everything under /api. Only /health and /auth/login are public. */
@@ -76,6 +77,7 @@ export function apiRouter(limiters) {
   router.use('/health-overview', requireAuth, healthRouter());
   router.use('/income', requireAuth, crudRouter(IncomeResource));
   router.use('/finance', requireAuth, financeRouter());
+  router.use('/subscriptions', requireAuth, crudRouter(SubscriptionResource));
   router.use('/vault', requireAuth, vaultRouter(limiters));
   router.use('/items', requireAuth, itemsRouter());
   router.use('/settings', requireAuth, settingsRouter(limiters));

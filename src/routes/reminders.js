@@ -13,6 +13,7 @@ import { serialize } from '../utils/serialize.js';
 import { day, idParams, nameField } from '../validators/common.js';
 
 export const Reminder = model('Reminder', new Schema({
+  source: { type: String, unique: true, sparse: true },
   medicine: Boolean, end: String, instructions: String, notify: Boolean, pendingDay: String,
   title: String, start: requiredDay, time: String, zone: String, frequency: String,
   dueAt: { type: Date, index: true }, pendingAt: Date, doneAt: Date, pushPending: Boolean, leaseUntil: Date,
@@ -72,7 +73,7 @@ export function remindersRouter() {
     sendOk(res, serialize(rows));
   });
   router.get('/:id', validate({ params: idParams }), async (req, res) => {
-    const row = await Reminder.findOne({ _id: req.params.id, medicine: trusted({ $ne: true }) }).select('-pushPending -leaseUntil').lean();
+    const row = await Reminder.findOne({ _id: req.params.id, source: null, medicine: trusted({ $ne: true }) }).select('-pushPending -leaseUntil').lean();
     if (!row) throw Errors.notFound('Reminder');
     sendOk(res, serialize(row));
   });
@@ -85,7 +86,7 @@ export function remindersRouter() {
     sendOk(res, { checked: true });
   });
   router.patch('/:id', validate({ params: idParams, body: reminderBody }), async (req, res) => {
-    const updated = await Reminder.findOneAndUpdate({ _id: req.params.id, medicine: trusted({ $ne: true }) }, { $set: initial(req.body) });
+    const updated = await Reminder.findOneAndUpdate({ _id: req.params.id, source: null, medicine: trusted({ $ne: true }) }, { $set: initial(req.body) });
     if (!updated) throw Errors.notFound('Reminder');
     sendOk(res, { updated: true });
   });
@@ -99,7 +100,7 @@ export function remindersRouter() {
     sendOk(res, { updated: true });
   });
   router.delete('/:id', validate({ params: idParams }), async (req, res) => {
-    await Reminder.deleteOne({ _id: req.params.id, medicine: trusted({ $ne: true }) });
+    await Reminder.deleteOne({ _id: req.params.id, source: null, medicine: trusted({ $ne: true }) });
     sendOk(res, { deleted: true });
   });
   return router;

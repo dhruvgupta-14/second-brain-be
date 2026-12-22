@@ -17,6 +17,14 @@ export function localClock(zone) {
 export function nextDate({ frequency, days, start }, date, inclusive = false) {
   const first = inclusive ? date : addDays(date, 1);
   if (frequency === 'daily') return first;
+  if (frequency === 'yearly') {
+    const anniversary = (year) => {
+      const date = year + start.slice(4);
+      return formatDay(parseDay(date)) === date ? date : year + '-02-28';
+    };
+    const year = Number(first.slice(0, 4));
+    return anniversary(year) >= first ? anniversary(year) : anniversary(year + 1);
+  }
   if (frequency === 'monthly') {
     const target = Number(start.slice(-2));
     const d = parseDay(first);
