@@ -28,6 +28,7 @@ import { MoodEntry } from '../resources/mood.js';
 import { ScreenEntry } from '../resources/screen.js';
 import { Income } from '../resources/income.js';
 import { Subscription } from '../resources/subscriptions.js';
+import { SavingsGoal } from '../resources/savings.js';
 import { WatchEntry } from '../models/watch.js';
 
 export const calendarQuery = z.object({
@@ -148,6 +149,8 @@ export async function calendarEvents({ from, to, zone }) {
       for (const date of projectedDates(r, r.start, from, to))
         add('subscriptions', r._id, date, 'Renew · ' + r.title, '/subscriptions?edit=' + r._id, r.time, '₹' + r.amountPaise / 100);
     })),
+    SavingsGoal.find({ deadline: range() }).lean().then((rows) => rows.forEach((r) =>
+      add('savings', r._id, r.deadline, r.title, '/savings?edit=' + r._id, undefined, 'Savings deadline'))),
     JournalEntry.find({ date: range() }).select('date title createdAt').lean().then((rows) =>
       rows.forEach((r) => add('journal', r._id, r.date, r.title || 'Journal entry', '/journal/' + r._id, logged(r.date, r.createdAt)))),
   ]);
