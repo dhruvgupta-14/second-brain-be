@@ -59,7 +59,7 @@ export function urlKeyFor(url, category) {
     if (match) return `reddit:${match[1].toLowerCase()}`;
   }
   if (category === 'instagram') {
-    const match = url.pathname.match(/^\/(p|reel|reels|tv)\/([^/?]+)/);
+    const match = url.pathname.match(/^\/(?!share\/)(?:[\w.]+\/)?(p|reels?|tv)\/([\w-]+)(?:\/embed)?\/?$/i);
     if (match) return `instagram:${match[2]}`;
   }
 

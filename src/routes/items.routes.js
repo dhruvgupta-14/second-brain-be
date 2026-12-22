@@ -14,6 +14,7 @@ import {
   uploadCover,
   uploadItem,
 } from '../controllers/items.controller.js';
+import { auditLink, duplicateGroups } from '../services/library/links.js';
 import { dailyPicks } from '../services/library/rediscover.js';
 import { day } from '../validators/common.js';
 import { sendOk } from '../utils/response.js';
@@ -32,6 +33,7 @@ const categoryList = z
 
 const listQuery = z.object({
   watch: z.enum(['queue', 'watched']).optional(),
+  broken: z.literal('true').optional(),
   collection: objectId.optional(),
   category: categoryList.optional(),
   tag: z.string().max(300).transform(normalizeTags).optional(),
@@ -94,6 +96,8 @@ export function itemsRouter() {
   router.get('/', validate({ query: listQuery }), listItems);
   router.get('/rediscover', validate({ query:z.object({ today:day }) }), async (_req, res) =>
     sendOk(res, await dailyPicks(res.locals.query.today)));
+  router.get('/duplicates', async (_req, res) => sendOk(res, await duplicateGroups()));
+  router.post('/:id/check', validate({ params:idParams }), async (req, res) => sendOk(res, await auditLink(req.params.id)));
   router.get('/stats', itemStats);
   router.get('/tags', listTags);
   router.post('/', validate({ body: createBody }), createItem);

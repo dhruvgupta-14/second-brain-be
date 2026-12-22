@@ -46,6 +46,7 @@ export async function listItems(_req, res) {
   const filter = { deletedAt: q.trash ? trusted({ $ne: null }) : null };
   if (q.category?.length) filter.category = inArray(q.category);
   if (q.tag?.length) filter.tags = trusted({ $all: q.tag });
+  if (q.broken) filter.linkStatus = 'unavailable';
   if (q.collection) filter.collectionIds = q.collection;
   if (q.status) filter.status = q.status;
   if (q.watch === 'queue') filter.queuePosition = trusted({ $ne: null });
