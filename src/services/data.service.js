@@ -29,6 +29,7 @@ import { WealthSnapshot } from '../resources/wealth.js';
 import { Bill } from '../resources/bills.js';
 import { Book } from '../resources/books.js';
 import { Course } from '../resources/learning.js';
+import { Quote } from '../resources/quotes.js';
 import { serialize } from '../utils/serialize.js';
 import { purgeItems } from './library/trash.js';
 
@@ -69,6 +70,7 @@ const COLLECTIONS = {
   bills: Bill,
   books: Book,
   learning: Course,
+  quotes: Quote,
   foodEntries: FoodEntry,
 };
 
