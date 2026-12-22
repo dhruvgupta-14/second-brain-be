@@ -26,6 +26,7 @@ import { Subscription } from '../resources/subscriptions.js';
 import { Loan } from '../resources/loans.js';
 import { SavingsGoal } from '../resources/savings.js';
 import { WealthSnapshot } from '../resources/wealth.js';
+import { Bill } from '../resources/bills.js';
 import { serialize } from '../utils/serialize.js';
 import { purgeItems } from './library/trash.js';
 
@@ -63,6 +64,7 @@ const COLLECTIONS = {
   loans: Loan,
   savings: SavingsGoal,
   wealth: WealthSnapshot,
+  bills: Bill,
   foodEntries: FoodEntry,
 };
 

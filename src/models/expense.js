@@ -8,6 +8,7 @@ export const EXPENSE_CATEGORIES = [
 
 const amountPaise = { type: Number, required: true, min: 1, validate: Number.isSafeInteger };
 const expenseSchema = new Schema({
+  occurrence: { type: String, unique: true, sparse: true },
   amountPaise,
   purpose: { type: String, required: true, trim: true, maxlength: 300 },
   date: requiredDay,
